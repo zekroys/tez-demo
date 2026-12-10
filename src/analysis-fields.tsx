@@ -11,10 +11,17 @@ export function Filter({ label, value, options, change }: {
   label: string; value: string | number; options: { value: string | number; name: string; disabled?: boolean }[];
   change: (value: string) => void;
 }) {
+  const available = options.filter((item) => !item.disabled);
+  const selected = available.find((item) => item.value === value);
+  if (!available.length || (label === "Özellik seti" && available.length === 1 && selected?.value === "M1")) {
+    return <div className="field"><span className="control-label">{label}</span>
+      <span className="fixed-field-value">{selected?.name ?? options.find((item) => item.value === "")?.name ?? "—"}</span>
+    </div>;
+  }
   return <label className="field"><span className="control-label">{label}</span>
-    <select aria-label={label} value={value} onChange={(event) => change(event.currentTarget.value)}>
-      {options.map((item) => <option key={item.value} value={item.value} disabled={item.disabled}>{item.name}
-        {item.disabled ? " (arşivde yok)" : ""}</option>)}
+    <select aria-label={label} value={selected?.value ?? ""} onChange={(event) => change(event.currentTarget.value)}>
+      {!selected && <option value="" hidden>Seçin</option>}
+      {available.map((item) => <option key={item.value} value={item.value}>{item.name}</option>)}
     </select>
   </label>;
 }

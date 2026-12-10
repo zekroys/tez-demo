@@ -234,36 +234,40 @@ export type ChartSelection = {
 
 type ManualControls = {
   variants: Experiment[]; recipe: Recipe; onChange: (key: keyof Recipe, value: string) => void;
-  horizonOptions: Set<Horizon>; changeHorizon: (horizon: Horizon) => void;
+  changeHorizon: (horizon: Horizon) => void;
   nearestDate: { origin?: string; pending: boolean; error: boolean; retry: () => void };
-  dateValid: boolean; optionsPending: boolean; acceptDate: (origin: string) => void;
+  dateValid: boolean; acceptDate: (origin: string) => void;
   selectionPending: boolean; selectionNotice: string; selectionError: string; retrySelection: (() => void) | null;
   posthocAvailable?: boolean;
 };
 
-function RecipeFields({ variants, recipe, onChange, optionsPending, selectionPending, advanced }: ManualControls & { advanced?: boolean }) {
+function RecipeFields({ variants, recipe, onChange, selectionPending, advanced }: ManualControls & { advanced?: boolean }) {
   const familyVariants = variants.filter((item) => item.model_family === recipe.family);
   const fields = [
-    { key: "family", label: "Model ailesi", entries: Object.entries(MODELS)
-      .filter(([family]) => family !== "persistence"),
-      available: new Set(Object.keys(MODELS).filter((family) => family !== "persistence")), reason: "" },
+    { key: "family", label: "Model ailesi", entries: Object.entries(MODELS),
+      available: new Set(variants.map((item) => item.model_family)) },
     { key: "window", label: "Eğitim penceresi", entries: Object.entries(WINDOWS),
-      available: new Set(familyVariants.map((item) => item.training_window)), reason: "bu model ve ufukta yok" },
+      available: new Set(familyVariants.map((item) => item.training_window)) },
     { key: "features", label: "Özellik seti", entries: ["M0", "M1", "M1+SSR"].map((set) => [set, set]),
-      available: new Set(familyVariants.filter((item) => !recipe.window || item.training_window === recipe.window)
-        .map((item) => item.feature_set)), reason: "bu eğitim penceresinde yok" },
+      available: new Set(familyVariants.filter((item) => item.training_window === recipe.window).map((item) => item.feature_set)) },
   ] as const;
   return fields.filter(({ key }) => advanced ? key !== "family" : key === "family")
-    .map(({ key, label, entries, available, reason }) => <label className="field" key={key}>
-    <span className="control-label">{label}</span>
-    <select aria-label={label} disabled={selectionPending || (optionsPending && key !== "family")} value={recipe[key] ?? ""}
-      onChange={(event) => onChange(key, event.currentTarget.value)}>
-      <option value="" disabled>Seçin</option>
-      {entries.map(([value, name]) => <option key={value} value={value} disabled={key !== "family" && !available.has(value)}>
-        {name}{available.has(value) || optionsPending ? "" : " (" + reason + ")"}
-      </option>)}
-    </select>
-  </label>);
+    .map(({ key, label, entries, available }) => {
+      const choices = entries.filter(([value]) => available.has(value));
+      if (key === "features" && choices.length === 1 && choices[0][0] === "M1") {
+        return <div className="field" key={key}><span className="control-label">{label}</span>
+          <span className="fixed-field-value" data-testid="fixed-feature-set">M1</span></div>;
+      }
+      if (!choices.length) return null;
+      const value = recipe[key] ?? "";
+      return <label className="field" key={key}><span className="control-label">{label}</span>
+        <select aria-label={label} disabled={selectionPending} value={value}
+          onChange={(event) => onChange(key, event.currentTarget.value)}>
+          {!available.has(value) && <option value="" hidden>Seçin</option>}
+          {choices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>;
+    });
 }
 
 function LaboratorySuggestions({ manual, selection, years }: {
@@ -321,13 +325,13 @@ function PeriodPerformance({ performance, unit }: { performance: Performance; un
 }
 
 export function ForecastPanel({ selection, overview, experiment, focus, points, history, theme, unit, horizons, years, onChange, onPick,
-  openCases, caseCount, pending, error, retry, manual, methodControls, prioritizeInference, notice, performance, performanceError, retryPerformance }: {
+  openCases, caseCount, pending, error, retry, manual, notice, performance, performanceError, retryPerformance }: {
   selection: ChartSelection; overview: boolean; experiment?: Experiment; focus?: ForecastPoint; points?: ForecastPoint[];
   history?: Observation[]; theme: Theme;
   unit: string; horizons: Horizon[]; years: readonly [number, number]; onChange: (patch: Partial<ChartSelection>) => void;
   onPick: (origin: string) => void; openCases: () => void; caseCount?: number; pending: boolean; error?: string;
   retry: () => void;
-  manual?: ManualControls; methodControls?: ReactNode; prioritizeInference?: boolean;
+  manual?: ManualControls;
   notice?: string; performance?: Performance; performanceError?: string; retryPerformance: () => void;
 }) {
   const focusIndex = points?.findIndex((point) => point.origin.utc === focus?.origin.utc) ?? -1;
@@ -378,8 +382,7 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
         <legend className="control-label">Tahmin ufku</legend>
         <div className="segmented">
           {horizons.map((horizon) => <button type="button" key={horizon} aria-pressed={horizon === selection.horizon}
-            disabled={manual?.selectionPending || !manual?.horizonOptions.has(horizon)}
-            title={manual?.optionsPending || manual?.horizonOptions.has(horizon) ? undefined : "Bu kirletici ve dönem için arşivde yok"}
+            disabled={manual?.selectionPending}
             onClick={() => manual?.changeHorizon(horizon)}>{horizon} saat</button>)}
         </div>
       </fieldset>}
@@ -397,8 +400,8 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
       </label>}
       </div>
     </header>
+    {manual?.selectionPending && <Loading>Arşiv tahmini yükleniyor</Loading>}
     {manual && <LaboratorySuggestions manual={manual} selection={selection} years={years} />}
-    {prioritizeInference && methodControls}
     {!overview && caseItem && <div className="case-context">
       <div><strong>{CATEGORIES[caseItem.category]}</strong><p>{describeCase(caseItem)}</p>
         {caseItem.paired_sample && <p>M0 tahmini {decimal(caseItem.paired_sample.point.prediction.value, 2)} {unit}.</p>}
@@ -410,7 +413,6 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
         <button type="button" aria-pressed={selection.mode === "series"} onClick={() => onChange({ mode: "series" })}>Saatlik arşiv</button>
         <button type="button" aria-pressed={selection.mode === "single"} onClick={() => onChange({ mode: "single" })}>Tek tahmin</button>
       </div>
-      <p>{selection.mode === "series" ? "Her nokta farklı bir başlangıç saatine aittir." : "Son 24 saatin ölçümleri ve hedef tahmini"}</p>
     </div>}
     <div className="chart-area">
       {experiment && <h3 className="chart-title"><span data-testid="experiment-model">{modelName}</span>
@@ -432,14 +434,15 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
         : describeCase(activeCase)}
       {activeCase.paired_sample && <span> M0 tahmini {decimal(activeCase.paired_sample.point.prediction.value, 2)} {unit}.</span>}
     </p>}
-    {!prioritizeInference && methodControls}
+    {manual && experiment && <div className="forecast-method">
+      <span className="control-label">Tahmin yöntemi</span> <strong>Arşiv tahmini</strong>
+    </div>}
     {manual && <details className="advanced-settings forecast-advanced">
       <summary>Gelişmiş ayarlar</summary>
       <div className="forecast-controls advanced-controls">{periodControl}<RecipeFields {...manual} advanced /></div>
-      <p>{selection.protocol === FOLLOWUP
+      {selection.protocol !== ROLLING && <p>{selection.protocol === FOLLOWUP
         ? "Kilitli takip önceden seçilen M1 modellerini ve tarihsel referansları içerir."
-        : selection.protocol === POSTHOC ? "Genişletilmiş takipte dokuz aile, 2019–2022’de seçilen kendi eğitim penceresiyle değerlendirilir."
-          : "Eğitim penceresi ve özellik seti seçenekleri seçilen model ve ufka göre arşivden gelir."}</p>
+        : "Genişletilmiş takipte dokuz aile, 2019–2022’de seçilen kendi eğitim penceresiyle değerlendirilir."}</p>}
     </details>}
     {manual && <details className="performance-details">
       <summary>Dönem performans metrikleri</summary>

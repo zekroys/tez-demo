@@ -19,8 +19,8 @@ const scenes: PresentationScene[] = [
     readySelector: ".study-scope li", focusSelector: ".study-scope", duration: 10 },
   { id: "scene-2", title: "Tarihsel hava kalitesi tahmini", route: "genel-bakis",
     readySelector: ".forecast-chart", focusSelector: "#tahmin-ozeti", duration: 15 },
-  { id: "scene-3", title: "Gerçek model çıkarımı", route: "genel-bakis",
-    readySelector: ".inference-panel[data-inference-ready='true']", focusSelector: ".inference-panel", duration: 15 },
+  { id: "scene-3", title: "Saatlik arşiv tahminleri", route: "genel-bakis",
+    readySelector: "#tahmin-ozeti .forecast-chart[aria-label^='Hedef UTC saatlerine']", focusSelector: "#tahmin-ozeti", duration: 15 },
   { id: "scene-4", title: "Model karşılaştırmaları", route: "model-karsilastirmalari",
     readySelector: ".model-ranking .ranking-model", focusSelector: ".model-ranking", duration: 13 },
   { id: "scene-5", title: "Eğitim geçmişi", route: "egitim-gecmisi",
@@ -46,7 +46,6 @@ type Props = {
 
 type PermutationRow = { candidate_id: string; scope: string; group: string; delta_mae_mean: number };
 type PermutationResponse = { items: PermutationRow[] };
-type InferenceMode = "pending" | "running" | "model" | "archive" | "failed";
 type IndependentEvidence = {
   pm10Model: string; pm10Reference: string; o3Model: string; o3Reference: string; o3HigherError: boolean;
 };
@@ -56,27 +55,6 @@ const visible = (element: Element | null): element is HTMLElement => {
   const bounds = element.getBoundingClientRect();
   return bounds.width > 0 && bounds.height > 0 && getComputedStyle(element).visibility !== "hidden";
 };
-
-function waitFor(check: () => boolean, timeout = 20_000, interval = 100, signal?: AbortSignal) {
-  return new Promise<boolean>((resolve) => {
-    const started = performance.now();
-    const finish = (result: boolean) => {
-      window.clearInterval(timer);
-      signal?.removeEventListener("abort", onAbort);
-      resolve(result);
-    };
-    const onAbort = () => finish(false);
-    const timer = window.setInterval(() => {
-      if (check()) {
-        finish(true);
-      } else if (performance.now() - started >= timeout) {
-        finish(false);
-      }
-    }, interval);
-    if (signal?.aborted) finish(false);
-    else signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
 
 function inferHistoryCount(rows: PermutationRow[]) {
   const byModel = new Map<string, PermutationRow[]>();
@@ -106,8 +84,6 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
   const [elapsed, setElapsed] = useState(0);
   const [completedLoops, setCompletedLoops] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [inferenceMode, setInferenceMode] = useState<InferenceMode>("pending");
-  const [inferenceDevice, setInferenceDevice] = useState("cpu");
   const [permutation, setPermutation] = useState<{ models: number; history: number }>();
   const [permutationError, setPermutationError] = useState("");
   const [independentEvidence, setIndependentEvidence] = useState<IndependentEvidence>();
@@ -140,9 +116,7 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
     setPreparationError("");
     setElapsed(0);
     elapsedRef.current = 0;
-    setInferenceMode("pending");
     sceneChangeRef.current(scene);
-    const controller = new AbortController();
     let active = true;
     let checking = false;
     const preparation = window.setInterval(async () => {
@@ -153,40 +127,6 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
       window.clearInterval(preparation);
       document.querySelector(scene.focusSelector)?.scrollIntoView({ block: "start", behavior: "instant" });
       let success = true;
-      if (scene.id === "scene-3") {
-        const panel = target.closest<HTMLElement>(".inference-panel");
-        success = Boolean(panel && await waitFor(() => panel.dataset.inferenceReady === "true", 60_000, 100, controller.signal));
-        if (success && panel) {
-          setInferenceDevice(panel.dataset.inferenceDevice ?? "cpu");
-          const modelButton = [...panel.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Modeli çalıştır");
-          if (!modelButton || modelButton.disabled) {
-            setInferenceMode("archive");
-          } else {
-            setInferenceMode("running");
-            if (modelButton.getAttribute("aria-pressed") !== "true") modelButton.click();
-            const selected = await waitFor(() => {
-              const button = [...panel.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Modeli çalıştır");
-              return button?.getAttribute("aria-pressed") === "true";
-            }, 10_000, 100, controller.signal);
-            const submit = panel.querySelector<HTMLButtonElement>(".inference-submit");
-            if (!selected || !submit) {
-              success = false;
-            } else {
-              submit.click();
-              const finished = await waitFor(() => Boolean(panel.querySelector(".inference-outcome, [role='alert']")),
-                60_000, 100, controller.signal);
-              if (!finished) {
-                success = false;
-              } else if (panel.querySelector(".inference-outcome")) {
-                setInferenceMode("model");
-              } else {
-                [...panel.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Arşiv tahmini")?.click();
-                setInferenceMode("failed");
-              }
-            }
-          }
-        }
-      }
       if (scene.id === "scene-4") success = success && document.querySelectorAll(".model-ranking .ranking-model").length === 9;
       if (scene.id === "scene-5") success = success && document.querySelectorAll(".training-tally").length === 3;
       if (scene.id === "scene-9") {
@@ -224,7 +164,6 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
     }, 100);
     return () => {
       active = false;
-      controller.abort();
       window.clearInterval(preparation);
     };
   }, [index, scene]);
@@ -374,13 +313,7 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
       case "scene-2":
         return "Seçilmiş tarihsel vaka · NO₂ · 6 saat · XGBoost. Model tahmini, gerçekleşen ölçüm ve referanslar birlikte gösterilir.";
       case "scene-3":
-        return inferenceMode === "model"
-          ? `Gerçek ${inferenceDevice.toUpperCase()} model çıkarımı; gerçekleşen ölçüm ve arşiv tahmini ayrı gösterilir.`
-          : inferenceMode === "failed"
-            ? "Gerçek model çıkarımı tamamlanamadı; açıkça etiketlenmiş arşiv görünümü gösteriliyor."
-            : inferenceMode === "archive"
-              ? "Bu sunucuda gerçek çıkarım kullanılamıyor; açıkça etiketlenmiş arşiv tahmini gösteriliyor."
-              : "Model durumu doğrulanıyor; sahne sonuç hazır olmadan başlamaz.";
+        return "Saatlik arşiv tahminleri, hedef saatteki ölçümler ve referanslarla karşılaştırılır.";
       case "scene-4":
         return "Dokuz model ailesinin ortalama mutlak hatası aynı saatlerde karşılaştırıldı.";
       case "scene-5":

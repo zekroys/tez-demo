@@ -40,11 +40,6 @@ export const MODELS: Record<string, string> = {
   extra_trees: "Extra Trees", scalable_svr: "Scalable SVR", lstm: "LSTM", gru: "GRU",
   sarima_sarimax: "SARIMA/SARIMAX", persistence: "Persistence",
 };
-export const PROTOCOL_LABELS = {
-  [FOLLOWUP]: "Kilitli M1 takibi",
-  [POSTHOC]: "Genişletilmiş post-hoc M1",
-  [ROLLING]: "Rolling doğrulama",
-} as const;
 export const CATEGORIES = {
   high_observed: "Yüksek konsantrasyon", rapid_change: "Hızlı değişim",
   beats_references: "Referanslara göre kazanım", meteorology_gain: "Meteoroloji katkısı",
@@ -212,7 +207,7 @@ export function useArchive<T>(path: string | null) {
         const response = await fetch(requestPath, { signal: control.signal });
         if (!response.ok) throw new Error(response.status === 404
           ? "Bu seçim için arşiv kaydı bulunamadı."
-          : "Yerel veri servisi yanıt veremedi.");
+          : "Arşiv yanıt vermedi.");
         const data: T = await response.json();
         if (!control.signal.aborted) {
           remember(archiveResponseCache, requestPath, data);
@@ -221,8 +216,8 @@ export function useArchive<T>(path: string | null) {
       } catch (error) {
         if (!control.signal.aborted) {
           setResult({ key, error: error instanceof TypeError
-            ? "Yerel veri servisine bağlanılamadı."
-            : "Veri yüklenemedi. Tarihi veya deney seçimini kontrol edin." });
+            ? "Arşive bağlanılamadı."
+            : "Arşiv verisi yüklenemedi." });
         }
       }
     }

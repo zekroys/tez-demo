@@ -7,26 +7,26 @@ import {
   Layers3, MapPin, Play, Wind,
 } from "lucide-react";
 import {
-  FOLLOWUP, HOUR, MODELS, OBSERVATIONS, POLLUTANTS, POSTHOC, PROTOCOL_LABELS, ROLLING, WINDOWS, archiveHour, clampDay, count, decimal, endpoint, forecastRange,
+  FOLLOWUP, HOUR, MODELS, OBSERVATIONS, POLLUTANTS, POSTHOC, ROLLING, archiveHour, clampDay, count, decimal, endpoint, forecastRange,
   iso, recipeOf, useArchive, yearsLabel, type ArchiveForecast, type ArchiveSeries, type Cases, type Catalog,
   type Evaluation, type Experiment, type ExperimentList, type Findings, type HistoricalCase, type Horizon,
   type LockedSelections, type Observations, type Performance, type Recipe, type Theme,
 } from "./archive";
 import { CasePicker, ErrorMessage, FindingsPanel, ForecastPanel, Loading, Modal, ObservationsPanel, type ChartSelection } from "./overview";
-import { archivedRecipes, matchingRecipe, resolveArchiveChoice, useNearestArchive } from "./laboratory";
+import { archivedRecipes, matchingRecipe, nearestValidOrigin, useNearestArchive } from "./laboratory";
 import { ModelComparisons } from "./model-comparisons";
 import { PerformanceAnalysis } from "./performance-analysis";
 import { TrainingHistory } from "./training-history";
 import { FeatureEffects } from "./feature-effects";
 import { Explainability } from "./explainability";
-import { ModelInference } from "./model-inference";
 import { IndependentTest } from "./independent-test";
 import { ScientificResults } from "./scientific-results";
 import { PresentationPlayer, type PresentationScene } from "./presentation";
 import "./style.css";
 
 const periods: Record<Evaluation, readonly [number, number]> = { [FOLLOWUP]: [2023, 2025], [POSTHOC]: [2023, 2025], [ROLLING]: [2019, 2022] };
-const comparisons = ["O₃ gündüz/gece", "SSR örnek olayları"];
+const recipeEndpoint = ({ protocol, pollutant }: ChartSelection) =>
+  endpoint("experiments", { protocol, pollutant, limit: 500 });
 type Dropdown = "compare" | "findings";
 
 function normalizeSection(section: string) {
@@ -66,11 +66,11 @@ function App() {
   const [dropdown, setDropdown] = useState<Dropdown | null>(null);
   const nav = useRef<HTMLElement>(null);
   const [modal, setModal] = useState<"cases" | "sources" | null>(null);
-  const [planned, setPlanned] = useState<string | null>(null);
   const [customDay, setObservationDay] = useState<string | null>(null);
   const [customSelection, setSelection] = useState<ChartSelection | null>(null);
   const [recipeSelection, setRecipeSelection] = useState<Recipe | null>(null);
   const [preferredExperimentId, setPreferredExperimentId] = useState<string>();
+  const [resolvedCatalog, setResolvedCatalog] = useState<{ path: string; items: Experiment[] }>();
   const [selectionPending, setSelectionPending] = useState(false);
   const [selectionNotice, setSelectionNotice] = useState("");
   const [selectionError, setSelectionError] = useState("");
@@ -109,10 +109,11 @@ function App() {
       : locked ? endpoint("experiments", { ...evaluationQuery, role: "model", model_family: locked.family,
         training_window: locked.training_window, feature_set: locked.feature_set }) : null);
   const recommendation = model.data?.items.length === 1 ? model.data.items[0] : undefined;
-  const options = useArchive<ExperimentList>(selection ? endpoint("experiments", {
-    protocol: selection.protocol, pollutant: selection.pollutant, limit: 500,
-  }) : null);
-  const available = archivedRecipes(options.data?.items);
+  const optionsPath = selection ? recipeEndpoint(selection) : null;
+  const storedOptions = resolvedCatalog?.path === optionsPath ? resolvedCatalog.items : undefined;
+  const options = useArchive<ExperimentList>(storedOptions ? null : optionsPath);
+  const optionItems = storedOptions ?? options.data?.items;
+  const available = archivedRecipes(optionItems);
   const variants = available.filter((item) => item.horizon_hours === selection?.horizon);
   const finalExperiment = recommendation && selection?.protocol === POSTHOC
     ? variants.find((item) => matchingRecipe(item, recipeOf(recommendation)))
@@ -121,7 +122,7 @@ function App() {
   const matchingRecipes = variants.filter((item) => matchingRecipe(item, recipe));
   const selectedExperiment = matchingRecipes.find((item) => item.id === preferredExperimentId)
     ?? matchingRecipes.find((item) => item.role === "selected") ?? matchingRecipes[0];
-  const experiment = selectionPending || selectionError ? undefined : recipeSelection ? selectedExperiment : finalExperiment;
+  const experiment = recipeSelection ? selectedExperiment : finalExperiment;
   const dateValid = !!selection && selection.day === clampDay(selection.day, years);
   const nearestDate = useNearestArchive(experiment?.id, selection?.origin, years[0], years[1]);
   const series = useArchive<ArchiveSeries>(experiment && selection && activeMode === "series"
@@ -211,8 +212,8 @@ function App() {
     setPresentationScene(scene.id);
     setDropdown(null);
     setModal(null);
-    if (scene.id === "scene-3" && initialCase) {
-      setSelection(fromCase(initialCase));
+    if ((scene.id === "scene-2" || scene.id === "scene-3") && initialCase) {
+      setSelection({ ...fromCase(initialCase), mode: scene.id === "scene-3" ? "series" : "single" });
       setRecipeSelection(recipeOf(initialCase.sample.experiment));
       setPreferredExperimentId(initialCase.sample.experiment.id);
     }
@@ -259,8 +260,6 @@ function App() {
   }
 
   function change(patch: Partial<ChartSelection>) {
-    const changesRecipeContext = patch.pollutant !== undefined || patch.horizon !== undefined || patch.protocol !== undefined;
-    if (recipeSelection && changesRecipeContext) setRecipeSelection(recipe);
     setSelection((stored) => {
       const previous = stored ?? selection;
       if (!previous) return stored;
@@ -288,73 +287,51 @@ function App() {
   }
 
   function resolveSelection(patch: Partial<ChartSelection>, recipePatch: Recipe = {}) {
-    const before = selection;
-    if (!before) return;
-    const family = recipePatch.family ?? recipe.family ?? finalExperiment?.model_family ?? initialCase?.sample.experiment.model_family;
-    if (!family) {
-      change(patch);
-      return;
-    }
-
-    const desired = { ...before, ...patch, historicalCase: null };
-    const desiredRecipe = { ...recipe, ...recipePatch, family };
+    if (!selection || selectionPending) return;
+    const desired = { ...selection, ...patch, historicalCase: null };
+    const requestedRecipe = { ...recipe, ...recipePatch };
     const request = () => resolveSelection(patch, recipePatch);
     selectionAbort.current?.abort();
     const controller = new AbortController();
     selectionAbort.current = controller;
     const generation = ++selectionGeneration.current;
     setSelectionPending(true);
-    setSelectionNotice(`${MODELS[family] ?? family} için uygun arşiv tahmini aranıyor.`);
+    setSelectionNotice("");
     setSelectionError("");
     setSelectionRetry(() => request);
-    setSelection(desired);
-    setRecipeSelection(desiredRecipe);
-    setPreferredExperimentId(undefined);
 
     void (async () => {
       try {
-        let requestedFamily = family;
-        if (patch.protocol === FOLLOWUP && before.protocol === POSTHOC) {
-          const response = await fetch(endpoint("experiments", { protocol: FOLLOWUP, pollutant: desired.pollutant,
-            horizon_hours: desired.horizon, role: "selected" }), { signal: controller.signal });
-          if (!response.ok) throw new Error("Kilitli model seçimi okunamadı.");
-          const lockedResult = await response.json() as ExperimentList;
-          requestedFamily = lockedResult.items[0]?.model_family ?? family;
+        const path = recipeEndpoint(desired);
+        let items = path === optionsPath ? optionItems : undefined;
+        if (!items) {
+          const response = await fetch(path, { signal: controller.signal });
+          if (!response.ok) throw new Error("Deney seçenekleri yüklenemedi.");
+          items = (await response.json() as ExperimentList).items;
         }
-        const result = await resolveArchiveChoice({
-          protocol: desired.protocol, pollutant: desired.pollutant, horizon: desired.horizon,
-          origin: desired.origin, family: requestedFamily, window: desiredRecipe.window, features: desiredRecipe.features,
-          posthocAvailable,
-        }, controller.signal);
+        const cohort = archivedRecipes(items).filter((item) => item.horizon_hours === desired.horizon);
+        const family = cohort.filter((item) => item.model_family === requestedRecipe.family);
+        const candidates = family.length ? family : cohort;
+        const preferSelected = !family.length || patch.protocol === FOLLOWUP;
+        const score = (item: Experiment) => Number(item.training_window === requestedRecipe.window) * 4
+          + Number(item.feature_set === requestedRecipe.features) * 2 + Number(item.role === "selected") * (preferSelected ? 8 : 1);
+        const resolvedExperiment = candidates
+          .filter((item) => Object.entries(recipePatch).every(([key, value]) => recipeOf(item)[key as keyof Recipe] === value))
+          .sort((left, right) => score(right) - score(left) || left.id.localeCompare(right.id))[0];
+        if (!resolvedExperiment) throw new Error("Bu seçim için arşivde deney kaydı bulunamadı.");
+        const point = await nearestValidOrigin(resolvedExperiment, desired.origin, controller.signal);
         if (controller.signal.aborted || generation !== selectionGeneration.current) return;
-        if (!result) throw new Error(`Seçilen ${MODELS[family] ?? family} ailesi için uygun arşiv tahmini bulunamadı.`);
+        if (!point) throw new Error("Seçilen deney için geçerli arşiv tahmini bulunamadı.");
 
-        const { experiment: resolvedExperiment, point } = result;
-        const resolvedRecipe = recipeOf(resolvedExperiment);
-        const resolvedSelection: ChartSelection = {
-          ...desired, protocol: resolvedExperiment.protocol, pollutant: resolvedExperiment.pollutant,
-          horizon: resolvedExperiment.horizon_hours, origin: point.origin.utc,
-          day: point.origin.utc.slice(0, 10), historicalCase: null,
-        };
-        const adjustments: string[] = [];
-        if (resolvedSelection.pollutant !== desired.pollutant) adjustments.push(`kirletici ${POLLUTANTS[resolvedSelection.pollutant]}`);
-        if (resolvedSelection.horizon !== desired.horizon) adjustments.push(`${resolvedSelection.horizon} saatlik ufuk`);
-        if (resolvedSelection.protocol !== desired.protocol) adjustments.push(PROTOCOL_LABELS[resolvedSelection.protocol]);
-        if (desiredRecipe.window && resolvedRecipe.window !== desiredRecipe.window)
-          adjustments.push(`${WINDOWS[resolvedRecipe.window ?? ""] ?? resolvedRecipe.window} eğitim penceresi`);
-        if (desiredRecipe.features && resolvedRecipe.features !== desiredRecipe.features)
-          adjustments.push(`${resolvedRecipe.features} özellik seti`);
-        if (resolvedSelection.origin !== desired.origin)
-          adjustments.push(`başlangıç ${resolvedSelection.origin.slice(0, 16).replace("T", " ")} UTC`);
-        setSelection(resolvedSelection);
-        setRecipeSelection(resolvedRecipe);
+        setResolvedCatalog({ path, items });
+        setSelection({ ...desired, origin: point.origin.utc, day: point.origin.utc.slice(0, 10) });
+        setRecipeSelection(recipeOf(resolvedExperiment));
         setPreferredExperimentId(resolvedExperiment.id);
-        const modelLabel = MODELS[requestedFamily] ?? requestedFamily;
-        setSelectionNotice([
-          requestedFamily !== family && `Kilitli model ${modelLabel} seçildi.`,
-          adjustments.length > 0 && `Arşiv kaydı için seçim güncellendi (${adjustments.join(", ")}).`,
-        ].filter(Boolean).join(" "));
-        setSelectionError("");
+        const adjusted = [
+          family.length === 0 && (MODELS[resolvedExperiment.model_family] ?? resolvedExperiment.model_family),
+          point.origin.utc !== desired.origin && point.origin.utc.slice(0, 16).replace("T", " ") + " UTC",
+        ].filter(Boolean);
+        setSelectionNotice(adjusted.length ? `Arşiv seçimi güncellendi (${adjusted.join(", ")}).` : "");
         setSelectionRetry(null);
       } catch (error) {
         if (controller.signal.aborted || generation !== selectionGeneration.current) return;
@@ -370,7 +347,6 @@ function App() {
     resolveSelection({}, { [key]: value });
   }
 
-  const horizonOptions = new Set<Horizon>([1, 6, 24]);
   function changeHorizon(horizon: Horizon) {
     resolveSelection({ horizon });
   }
@@ -400,13 +376,8 @@ function App() {
   </ul>;
   const chartError = manifest.error ?? model.error ?? options.error ??
     (activeMode === "series" ? series.error : single.error ?? history.error);
-  const chartNotice = selectionPending ? "Seçilen model ailesi için geçerli arşiv kaydı aranıyor."
-    : selectionError ? "Arşiv seçimi tamamlanamadı; mesajı ve yeniden deneme seçeneğini inceleyin."
-    : options.data && !experiment && !model.pending && !manifest.pending
-      ? "Bu seçim için arşivde eşleşen deney yok. Kullanılabilir model, eğitim penceresi ve özellik setini seçin."
-      : !dateValid ? `Bu tarih ${yearsLabel(years)} deney döneminin dışında. Tarihi veya dönemi seçin.`
-        : !experiment && (model.data || (manifest.data && !locked))
-          ? "Bu seçim için önceden belirlenmiş bir deney bulunamadı." : undefined;
+  const chartNotice = optionItems && !experiment && !model.pending && !manifest.pending
+    ? "Bu seçim için arşivde deney kaydı bulunamadı." : !dateValid ? "Dönem içinden bir tarih seçin." : undefined;
   const chartRetry = manifest.error ? manifest.retry : model.error ? model.retry : options.error ? options.retry
     : activeMode === "series" ? series.retry : single.error ? single.retry : history.retry;
 
@@ -437,10 +408,6 @@ function App() {
                 onClick={() => visit("meteoroloji")}>Meteoroloji</a>
               <a href="#gunes-radyasyonu" aria-current={section === "gunes-radyasyonu" ? "page" : undefined}
                 onClick={() => visit("gunes-radyasyonu")}>Güneş radyasyonu</a>
-              <details className="nav-planned">
-                <summary>Planlanan analizler</summary>
-                {comparisons.map((title) => <button key={title} type="button" onClick={() => { setDropdown(null); setPlanned(title); }}>{title}</button>)}
-              </details>
             </div>}
           </div>
           <div className={"nav-category" + (findingsSection ? " nav-selected" : "")}>
@@ -481,10 +448,8 @@ function App() {
         {selection ? <ForecastPanel selection={{ ...selection, mode: activeMode }} overview years={years}
           horizons={catalog.data?.horizon_hours ?? [1, 6, 24]} experiment={experiment} focus={focus}
           points={series.data?.items} history={history.data?.items} theme={theme}
-          methodControls={<ModelInference experiment={experiment} origin={selection.origin} dateValid={dateValid} />}
-          prioritizeInference={automaticPresentation && presentationScene === "scene-3"}
-          manual={{ variants, recipe, onChange: changeRecipe, horizonOptions, changeHorizon, posthocAvailable,
-            nearestDate, dateValid, optionsPending: options.pending,
+          manual={{ variants, recipe, onChange: changeRecipe, changeHorizon, posthocAvailable,
+            nearestDate, dateValid,
             selectionPending, selectionNotice, selectionError, retrySelection: selectionRetry,
             acceptDate: (origin) => change({ day: origin.slice(0, 10), origin }),
           }}
@@ -519,12 +484,6 @@ function App() {
           <li><a href={endpoint("findings")} target="_blank" rel="noreferrer">Bulguların protokolü ve kaynak kayıtları</a></li>
           {focus && <li><a href={endpoint("source", { id: focus.prediction.source_id })} target="_blank" rel="noreferrer">Seçili arşiv tahmininin kaynağı</a></li>}
         </ul>
-      </div>
-    </Modal>}
-    {planned && <Modal title={planned} close={() => setPlanned(null)}>
-      <div className="modal-body planned-content">
-        <p>Bu başlığın ayrı analiz ekranı henüz hazırlanmadı.</p>
-        <a className="button" href="#bilimsel-sonuclar" onClick={() => { setPlanned(null); visit("bilimsel-sonuclar"); }}>Araştırma bulgularına git</a>
       </div>
     </Modal>}
     {automaticPresentation && <PresentationPlayer catalog={catalog.data} findings={findings.data}

@@ -39,13 +39,17 @@ export function ModelComparisons({ theme, posthocAvailable }: { theme: Theme; po
     }
   }, [posthocAvailable, protocol]);
   const [firstYear, lastYear] = years[protocol];
-  const active = settings[protocol];
+  const preferred = settings[protocol];
   const catalog = useArchive<ExperimentList>(endpoint("experiments", {
     protocol, ...(protocol === ROLLING ? { pollutant } : {}), limit: 500,
   }));
   const archived = archivedRecipes(catalog.data?.items);
   const available = archived.filter((item) => item.pollutant === pollutant);
   const cohort = available.filter((item) => item.horizon_hours === horizon);
+  const active = preferred.window && catalog.data && !cohort.some((item) =>
+    item.training_window === preferred.window && item.feature_set === preferred.feature)
+    ? { ...preferred, window: protocol === ROLLING ? cohort.find((item) => item.feature_set === preferred.feature)?.training_window ?? "" : "" }
+    : preferred;
   const filters = { protocol, pollutant, horizon_hours: horizon, feature_set: active.feature,
     ...(active.window ? { training_window: active.window } : {}) };
   const candidates = cohort.filter((item) => (!active.window || item.training_window === active.window) &&
@@ -88,13 +92,14 @@ export function ModelComparisons({ theme, posthocAvailable }: { theme: Theme; po
               const unavailable = protocol === FOLLOWUP && !!catalog.data && !archived.some((item) =>
                 item.pollutant === value && item.horizon_hours === horizon && item.feature_set === active.feature &&
                 (!active.window || item.training_window === active.window));
-              return <option key={value} value={value} disabled={unavailable}>{name}{unavailable ? " (seçili tarif yok)" : ""}</option>;
+              return unavailable ? null : <option key={value} value={value}>{name}</option>;
             })}
           </select></label>
           <label className="field"><span className="control-label">Tahmin ufku</span><select aria-label="Tahmin ufku" value={horizon}
             onChange={(event) => setHorizon(Number(event.currentTarget.value) as Horizon)}>
-            {horizons.map((value) => <option key={value} value={value} disabled={!!catalog.data && !available.some((item) =>
-              item.horizon_hours === value && item.feature_set === active.feature && (!active.window || item.training_window === active.window))}>
+            {horizons.filter((value) => !catalog.data || available.some((item) =>
+              item.horizon_hours === value && item.feature_set === active.feature && (!active.window || item.training_window === active.window)))
+              .map((value) => <option key={value} value={value}>
               {value} saat
             </option>)}
           </select></label>
@@ -120,16 +125,16 @@ export function ModelComparisons({ theme, posthocAvailable }: { theme: Theme; po
           <label className="field"><span className="control-label">Eğitim penceresi</span><select aria-label="Eğitim penceresi" value={active.window}
             onChange={(event) => setAdvanced({ window: event.currentTarget.value })}>
             {protocol !== ROLLING && <option value="">{protocol === POSTHOC ? "Her ailenin doğrulama penceresi" : "Tüm kayıtlı pencereler"}</option>}
-            {Object.entries(WINDOWS).map(([value, name]) => <option key={value} value={value}
-              disabled={catalog.pending || !windowOptions.some((item) => item.training_window === value)}>{name}
-              {catalog.data && !windowOptions.some((item) => item.training_window === value) ? " (bu deneyde yok)" : ""}</option>)}
+            {Object.entries(WINDOWS).filter(([value]) => windowOptions.some((item) => item.training_window === value))
+              .map(([value, name]) => <option key={value} value={value}>{name}</option>)}
           </select></label>
-          <label className="field"><span className="control-label">Özellik seti</span><select aria-label="Özellik seti" value={active.feature}
-            onChange={(event) => setAdvanced({ feature: event.currentTarget.value })}>
-            {featureSets.map((value) => <option key={value} value={value}
-              disabled={catalog.pending || !featureOptions.some((item) => item.feature_set === value)}>{value}
-              {catalog.data && !featureOptions.some((item) => item.feature_set === value) ? " (bu deneyde yok)" : ""}</option>)}
-          </select></label>
+          {featureOptions.length > 0 && (featureOptions.every((item) => item.feature_set === "M1")
+            ? <div className="field"><span className="control-label">Özellik seti</span><span className="fixed-field-value">M1</span></div>
+            : <label className="field"><span className="control-label">Özellik seti</span><select aria-label="Özellik seti" value={active.feature}
+              onChange={(event) => setAdvanced({ feature: event.currentTarget.value })}>
+              {featureSets.filter((value) => featureOptions.some((item) => item.feature_set === value))
+                .map((value) => <option key={value} value={value}>{value}</option>)}
+            </select></label>)}
         </div>
         <p>{protocol === FOLLOWUP ? "Kilitli takipte yalnızca arşivlenmiş M1 tarifleri ve tarihsel karşılaştırıcı bulunur."
           : protocol === POSTHOC ? "Aileler ortak saatlerde, 2019–2022’de seçilen kendi M1 eğitim pencereleriyle değerlendirilir."
@@ -296,29 +301,29 @@ function RollingRecipeControls({ index, recipes, value, preferred, onChange }: {
     <label className="field"><span className="control-label">{label}{index === 2 ? " (isteğe bağlı)" : ""}</span>
       <select aria-label={label} value={active?.model_family ?? ""} data-experiment-id={active?.id}
         onChange={(event) => changeFamily(event.currentTarget.value)}>
-        <option value="" disabled={index !== 2}>{index === 2 ? "Ek model seçin" : "Model seçin"}</option>
+        {index === 2 && <option value="">Ek model seçin</option>}
         {families.map((family) => <option key={family} value={family}>{MODELS[family] ?? family}</option>)}
       </select></label>
-    <label className="field"><span className="control-label">Eğitim penceresi</span>
-      <select aria-label={`${label} eğitim penceresi`} value={active?.training_window ?? ""} disabled={!active}
+    {active && <><label className="field"><span className="control-label">Eğitim penceresi</span>
+      <select aria-label={`${label} eğitim penceresi`} value={active.training_window ?? ""}
         onChange={(event) => {
           const next = variants.find((item) => item.training_window === event.currentTarget.value && item.feature_set === active?.feature_set);
           if (next) onChange(next.id);
         }}>
-        {!active && <option value="">Önce model seçin</option>}
-        {Object.entries(WINDOWS).map(([window, name]) => <option key={window} value={window}
-          disabled={!variants.some((item) => item.training_window === window && item.feature_set === active?.feature_set)}>{name}</option>)}
+        {Object.entries(WINDOWS).filter(([window]) => variants.some((item) =>
+          item.training_window === window && item.feature_set === active.feature_set))
+          .map(([window, name]) => <option key={window} value={window}>{name}</option>)}
       </select></label>
     <label className="field"><span className="control-label">Özellik seti</span>
-      <select aria-label={`${label} özellik seti`} value={active?.feature_set ?? ""} disabled={!active}
+      <select aria-label={`${label} özellik seti`} value={active.feature_set ?? ""}
         onChange={(event) => {
           const next = variants.find((item) => item.feature_set === event.currentTarget.value && item.training_window === active?.training_window);
           if (next) onChange(next.id);
         }}>
-        {!active && <option value="">Önce model seçin</option>}
-        {featureSets.map((feature) => <option key={feature} value={feature}
-          disabled={!variants.some((item) => item.feature_set === feature && item.training_window === active?.training_window)}>{feature}</option>)}
-      </select></label>
+        {featureSets.filter((feature) => variants.some((item) =>
+          item.feature_set === feature && item.training_window === active.training_window))
+          .map((feature) => <option key={feature} value={feature}>{feature}</option>)}
+      </select></label></>}
   </div>;
 }
 
@@ -368,8 +373,8 @@ function ForecastComparison({ models, rollingRecipes, preferred, pollutant, hori
           <span className="control-label">Model {index + 1}{index === 2 ? " (isteğe bağlı)" : ""}</span>
           <select aria-label={`Model ${index + 1}`} value={selected[index] ?? ""} onChange={(event) => setSlot(index, event.currentTarget.value)}>
             {index === 2 && <option value="">Ek model seçin</option>}
-            {models.map((item) => <option key={item.id} value={item.id} disabled={selected.some((id, slot) =>
-              id === item.id && slot !== index)}>{label(item)}</option>)}
+            {models.filter((item) => !selected.some((id, slot) => id === item.id && slot !== index))
+              .map((item) => <option key={item.id} value={item.id}>{label(item)}</option>)}
           </select>
         </label>)}
         <DateField id="comparison-date" label="Başlangıç tarihi" date={day} bounds={bounds}

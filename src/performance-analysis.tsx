@@ -31,9 +31,10 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
   const catalog = useArchive<ExperimentList>(endpoint("experiments", { protocol, pollutant, limit: 500 }));
   const available = archivedRecipes(catalog.data?.items);
   const cohort = available.filter((item) => item.horizon_hours === horizon);
+  const activeRole = !catalog.data || cohort.some((item) => item.role === followRole) ? followRole : "selected";
   const experiment = cohort.find((item) => rolling
     ? item.model_family === model && item.training_window === window && item.feature_set === feature
-    : item.role === followRole);
+    : item.role === activeRole);
   const metrics = useArchive<ScopedMetrics>(experiment ? endpoint("metrics", {
     experiment_id: experiment.id, scope, ...(scope === "hour" ? { group_timezone: timezone } : {}),
   }) : null);
@@ -83,7 +84,7 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
       <div className="comparison-heading"><h2 id="analysis-title">Model performansı</h2>
         <div className="forecast-controls">
           <PollutantFilter value={pollutant} change={setPollutant} />
-          <Filter label="Model" value={rolling ? model : followRole} change={rolling ? setModel : setFollowRole}
+          <Filter label="Model" value={rolling ? model : activeRole} change={rolling ? setModel : setFollowRole}
             options={rolling ? modelFamilies.map(([value, name]) => ({ value, name, disabled: !!catalog.data &&
               !cohort.some((item) => item.model_family === value && item.training_window === window && item.feature_set === feature) }))
               : followOptions} />
@@ -97,7 +98,7 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
           <Filter label="Tahmin ufku" value={horizon} change={(value) => setHorizon(Number(value) as Horizon)}
             options={analysisHorizons.map((value) => ({ value, name: value + " saat", disabled: !!catalog.data &&
               !available.some((item) => item.horizon_hours === value && (rolling
-                ? item.model_family === model && item.training_window === window && item.feature_set === feature : item.role === followRole)) }))} />
+                ? item.model_family === model && item.training_window === window && item.feature_set === feature : item.role === activeRole)) }))} />
           <Filter label="Eğitim penceresi" value={rolling ? window : experiment?.training_window ?? ""}
             change={setWindow} options={rolling ? Object.entries(WINDOWS).map(([value, name]) => ({ value, name, disabled: !!catalog.data &&
               !cohort.some((item) => item.model_family === model && item.training_window === value && item.feature_set === feature) }))
@@ -106,7 +107,6 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
             options={featureSets.map((value) => ({ value, name: value, disabled: rolling ? !!catalog.data &&
               !cohort.some((item) => item.model_family === model && item.training_window === window && item.feature_set === value) : value !== "M1" }))} />
         </div>
-        {!rolling && <p>Takipte eğitim penceresi ve M1 girdileri seçilen arşiv tarifine bağlıdır.</p>}
       </details>
       <div className="mode-options analysis-tabs" role="tablist" aria-label="Performans analizi">
         {orderedTabs.map((key) => <button type="button" role="tab" key={key} id={"analysis-tab-" + key}
