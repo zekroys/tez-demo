@@ -13,7 +13,9 @@ with tempfile.TemporaryDirectory() as td, ExitStack() as stack:
     for n in ('core.sqlite3','explanations.sqlite3'):
         with gzip.open(assets/(n+'.gz'),'rb') as f,(root/n).open('wb') as g: shutil.copyfileobj(f,g)
     shutil.copyfile(assets/'scenarios.json',root/'scenarios.json')
-    old=open_readonly(source); stack.callback(old.close); new=bridge.connect(root); new.execute('ATTACH DATABASE ? AS xai',(str(root/'explanations.sqlite3'),))
+    old=open_readonly(source); stack.callback(old.close)
+    new=bridge.connect(root); stack.callback(new.close)
+    new.execute('ATTACH DATABASE ? AS xai',(str(root/'explanations.sqlite3'),))
     for i,payload in old.execute('SELECT id,payload FROM forecast_blob'):
         assert (assets/'blobs'/f'{i}.bin').read_bytes()==payload, i
     for table in ['metadata','zone','source','observation','radiation','experiment','mask','segment','metric','reference_metric','dataset','dataset_row','explanation','demo_case']:

@@ -1,6 +1,6 @@
 import { installStaticArchive } from "./static-api";
 installStaticArchive();
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { lazy, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CalendarDays, ChartNoAxesColumn, ChevronDown, Clock3, Feather, FlaskConical,
@@ -12,17 +12,18 @@ import {
   type Evaluation, type Experiment, type ExperimentList, type Findings, type HistoricalCase, type Horizon,
   type LockedSelections, type Observations, type Performance, type Recipe, type Theme,
 } from "./archive";
-import { CasePicker, ErrorMessage, FindingsPanel, ForecastPanel, Loading, Modal, ObservationsPanel, type ChartSelection } from "./overview";
+import { CasePicker, ErrorMessage, FindingsPanel, ForecastPanel, Loading, LoadingBoundary, Modal, ObservationsPanel, type ChartSelection } from "./overview";
 import { archivedRecipes, matchingRecipe, nearestValidOrigin, useNearestArchive } from "./laboratory";
-import { ModelComparisons } from "./model-comparisons";
-import { PerformanceAnalysis } from "./performance-analysis";
-import { TrainingHistory } from "./training-history";
-import { FeatureEffects } from "./feature-effects";
-import { Explainability } from "./explainability";
-import { IndependentTest } from "./independent-test";
-import { ScientificResults } from "./scientific-results";
 import { PresentationPlayer, type PresentationScene } from "./presentation";
 import "./style.css";
+
+const ModelComparisons = lazy(() => import("./model-comparisons").then((module) => ({ default: module.ModelComparisons })));
+const PerformanceAnalysis = lazy(() => import("./performance-analysis").then((module) => ({ default: module.PerformanceAnalysis })));
+const TrainingHistory = lazy(() => import("./training-history").then((module) => ({ default: module.TrainingHistory })));
+const FeatureEffects = lazy(() => import("./feature-effects").then((module) => ({ default: module.FeatureEffects })));
+const Explainability = lazy(() => import("./explainability").then((module) => ({ default: module.Explainability })));
+const IndependentTest = lazy(() => import("./independent-test").then((module) => ({ default: module.IndependentTest })));
+const ScientificResults = lazy(() => import("./scientific-results").then((module) => ({ default: module.ScientificResults })));
 
 const periods: Record<Evaluation, readonly [number, number]> = { [FOLLOWUP]: [2023, 2025], [POSTHOC]: [2023, 2025], [ROLLING]: [2019, 2022] };
 const recipeEndpoint = ({ protocol, pollutant }: ChartSelection) =>
@@ -433,6 +434,7 @@ function App() {
     </header>
     {presentationExitError && <p className="inline-error presentation-exit-error" role="alert">{presentationExitError}</p>}
     <main className="frame main" id="ana-icerik">
+      <LoadingBoundary key={section} status="Sayfa yükleniyor">
       {section === "bilimsel-sonuclar" ? <ScientificResults /> :
         section === "bagimsiz-test" ? <IndependentTest presentation={automaticPresentation} /> :
         section === "egitim-gecmisi" ? <TrainingHistory theme={theme} /> :
@@ -471,6 +473,7 @@ function App() {
         selectPollutant={(pollutant) => changeForecast({ pollutant })}
         bounds={[observationYears[0] + "-01-01", observationYears[1] + "-12-31"]} />}
       </>}
+      </LoadingBoundary>
     </main>
     {modal === "cases" && <CasePicker cases={cases.data?.items} error={cases.error} retry={cases.retry}
       onChoose={chooseCase} close={() => setModal(null)} />}

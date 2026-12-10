@@ -1,26 +1,108 @@
+import startupURL from "./startup.json?url";
+
+const startupTimeout = 5_000;
+const archiveTimeout = 30_000;
+
+type Reply = { id: number; status: number; body: unknown; initializationFailed?: boolean };
+type Pending = { resolve: (response: Response) => void; reject: (error: unknown) => void; cleanup: () => void };
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
 // Intercept only the application's same-origin archive API calls.
 export function installStaticArchive() {
-  const nativeFetch=window.fetch.bind(window);
-  let worker:Worker|undefined, next=0;
-  const pending=new Map<number,{resolve:(r:Response)=>void,reject:(e:unknown)=>void}>();
-  function getWorker(){
-    if(worker)return worker;
-    worker=new Worker(new URL('archive-worker.js',document.baseURI));
-    worker.onmessage=({data})=>{const p=pending.get(data.id); if(!p)return;pending.delete(data.id);p.resolve(new Response(JSON.stringify(data.body),{status:data.status,headers:{'Content-Type':'application/json'}}));};
-    worker.onerror=(e)=>{for(const p of pending.values())p.reject(new Error(e.message||'Arşiv motoru başlatılamadı'));pending.clear();worker?.terminate();worker=undefined;};
-    return worker;
+  const nativeFetch = window.fetch.bind(window);
+  let startup: Promise<Record<string, unknown> | null> | undefined;
+  let worker: Worker | undefined;
+  let next = 0;
+  const pending = new Map<number, Pending>();
+
+  function loadStartup() {
+    startup ??= (async () => {
+      const controller = new AbortController();
+      const deadline = window.setTimeout(() => controller.abort(), startupTimeout);
+      try {
+        const response = await nativeFetch(startupURL, { signal: controller.signal });
+        return response.ok ? await response.json() as Record<string, unknown> : null;
+      } catch {
+        return null;
+      } finally {
+        window.clearTimeout(deadline);
+      }
+    })();
+    return startup;
   }
-  window.fetch=(input,init)=>{
-    const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);
-    if(url.origin!==location.origin||!url.pathname.startsWith('/api/')) return nativeFetch(input,init);
-    const signal=init?.signal;
-    if(signal?.aborted)return Promise.reject(new DOMException('Aborted','AbortError'));
-    const id=++next;
-    return new Promise<Response>((resolve,reject)=>{
-      const abort=()=>{pending.delete(id);reject(new DOMException('Aborted','AbortError'));};
-      signal?.addEventListener('abort',abort,{once:true});
-      pending.set(id,{resolve:r=>{signal?.removeEventListener('abort',abort);resolve(r);},reject:e=>{signal?.removeEventListener('abort',abort);reject(e);}});
-      try{getWorker().postMessage({id,path:url.pathname.slice(5),params:Object.fromEntries(url.searchParams)});}catch(e){pending.delete(id);signal?.removeEventListener('abort',abort);reject(e);}
+
+  function resetWorker(failed: Worker, error: Error) {
+    if (worker !== failed) return;
+    failed.terminate();
+    worker = undefined;
+    for (const request of pending.values()) {
+      request.cleanup();
+      request.reject(error);
+    }
+    pending.clear();
+  }
+
+  function getWorker() {
+    if (worker) return worker;
+    const active = new Worker(new URL("archive-worker.js", document.baseURI));
+    worker = active;
+    active.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (worker !== active) return;
+      if (data.initializationFailed) {
+        resetWorker(active, new Error("Arşiv açılamadı."));
+        return;
+      }
+      const request = pending.get(data.id);
+      if (!request) return;
+      pending.delete(data.id);
+      request.cleanup();
+      request.resolve(jsonResponse(data.body, data.status));
+    };
+    active.onerror = () => resetWorker(active, new Error("Arşiv açılamadı."));
+    active.onmessageerror = () => resetWorker(active, new Error("Arşiv yanıtı okunamadı."));
+    return active;
+  }
+
+  window.fetch = async (input, init) => {
+    const request = input instanceof Request ? input : undefined;
+    const url = new URL(request?.url ?? String(input), location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith("/api/")) return nativeFetch(input, init);
+    const signal = init?.signal ?? request?.signal;
+    const aborted = () => new DOMException("Aborted", "AbortError");
+    if (signal?.aborted) throw aborted();
+    if ((init?.method ?? request?.method ?? "GET").toUpperCase() === "GET") {
+      const params = new URLSearchParams(url.search);
+      params.sort();
+      const query = params.toString();
+      const key = url.pathname + (query ? "?" + query : "");
+      const snapshot = await loadStartup();
+      if (signal?.aborted) throw aborted();
+      if (snapshot && Object.hasOwn(snapshot, key)) return jsonResponse(snapshot[key]);
+    }
+
+    const active = getWorker();
+    const id = ++next;
+    return new Promise<Response>((resolve, reject) => {
+      const deadline = window.setTimeout(() => resetWorker(active, new Error("Arşiv yanıtı gecikti.")), archiveTimeout);
+      const abort = () => {
+        cleanup();
+        pending.delete(id);
+        reject(aborted());
+      };
+      const cleanup = () => {
+        window.clearTimeout(deadline);
+        signal?.removeEventListener("abort", abort);
+      };
+      signal?.addEventListener("abort", abort, { once: true });
+      pending.set(id, { resolve, reject, cleanup });
+      try {
+        active.postMessage({ id, path: url.pathname.slice(5), params: Object.fromEntries(url.searchParams) });
+      } catch (error) {
+        cleanup();
+        pending.delete(id);
+        reject(error);
+      }
     });
   };
 }

@@ -223,10 +223,9 @@ test("forecast canvas and displayed values match the previous build", async ({ p
   await Promise.all([baseline.goto(baselineURL!), page.goto("./")]);
   for (const mode of ["Tek tahmin", "Saatlik tahminler"]) {
     const panels = [controls(baseline).panel, controls(page).panel];
-    for (const [index, panel] of panels.entries()) {
+    for (const panel of panels) {
       await expect(panel.locator(".forecast-chart canvas").first()).toBeVisible();
-      const label = index === 0 && mode === "Saatlik tahminler" ? "Saatlik arşiv" : mode;
-      await panel.getByRole("button", { name: label, exact: true }).click();
+      await panel.getByRole("button", { name: mode, exact: true }).click();
       await panel.page().mouse.move(0, 0);
       await expect(panel.locator(".forecast-chart")).toHaveAttribute("aria-label",
         mode === "Tek tahmin" ? /^Hedef UTC grafiği/ : /^Hedef UTC saatlerine/);

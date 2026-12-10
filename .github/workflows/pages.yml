@@ -23,7 +23,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: test -f public/archive/core.sqlite3.gz
+      - run: python3 -B export_startup.py --check
       - run: npm run build
+      - run: python3 -B prepare_runtime.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

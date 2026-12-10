@@ -104,6 +104,7 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 [id] { scroll-margin-top: 16px; }
 .app { min-height: 100vh; }
+.startup-status { padding-block: 28px; }
 .frame { width: min(1840px, calc(100% - var(--gutter) * 2)); margin-inline: auto; }
 .main { padding-bottom: 30px; }
 .sr-only {

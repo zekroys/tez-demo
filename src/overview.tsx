@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChartLine, ChevronLeft, ChevronRight, Layers3,
   Target, X } from "lucide-react";
 import {
@@ -7,7 +7,9 @@ import {
   type Catalog, type Category, type Evaluation, type Experiment, type Findings, type ForecastPoint,
   type HistoricalCase, type Horizon, type Observation, type Performance, type Pollutant, type Recipe, type Theme,
 } from "./archive";
-import { ForecastChart, Sparkline } from "./charts";
+const loadCharts = () => import("./charts");
+const ForecastChart = lazy(() => loadCharts().then((module) => ({ default: module.ForecastChart })));
+const Sparkline = lazy(() => loadCharts().then((module) => ({ default: module.Sparkline })));
 
 export function ErrorMessage({ error, retry }: { error: string; retry: () => void }) {
   return <div className="inline-error" role="alert"><span>{error}</span>
@@ -16,6 +18,22 @@ export function ErrorMessage({ error, retry }: { error: string; retry: () => voi
 
 export function Loading({ children }: { children: ReactNode }) {
   return <div className="loading" role="status"><span className="loading-indicator" aria-hidden="true" />{children}</div>;
+}
+
+export class LoadingBoundary extends Component<{ children: ReactNode; status?: string }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    const { children, status } = this.props;
+    if (this.state.failed) {
+      return status ? <ErrorMessage error="Görünüm yüklenemedi." retry={() => window.location.reload()} /> : null;
+    }
+    return <Suspense fallback={status ? <Loading>{status}</Loading> : null}>{children}</Suspense>;
+  }
 }
 
 export function Modal({ title, close, children, className = "" }: {
@@ -94,7 +112,7 @@ export function ObservationsPanel({ catalog, rows, date, selected, theme, bounds
             {pending ? "Yükleniyor" : value == null ? "Ölçüm yok" : change == null ? "Başlangıç ölçümü eksik"
               : <><span>{interval}</span> başlangıca göre</>}
           </span>
-          <Sparkline values={history} theme={theme} selected={selected === pollutant} />
+          <LoadingBoundary><Sparkline values={history} theme={theme} selected={selected === pollutant} /></LoadingBoundary>
         </button>;
       })}
     </div>}
@@ -418,9 +436,9 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
       {experiment && <h3 className="chart-title"><span data-testid="experiment-model">{modelName}</span>
         {" — "}{selection.horizon} saatlik {POLLUTANTS[selection.pollutant]} tahmini</h3>}
       {error ? <ErrorMessage error={error} retry={retry} /> : notice ? <p className="chart-notice" role="status">{notice}</p> :
-        canRender && focus && experiment ? <ForecastChart key={experiment.id + "/" + selection.mode}
+        canRender && focus && experiment ? <LoadingBoundary key={experiment.id + "/" + selection.mode} status="Grafik yükleniyor"><ForecastChart
           points={points} history={history} pollutant={selection.pollutant}
-          focus={focus} theme={theme} unit={unit} mode={selection.mode} onPick={onPick} /> :
+          focus={focus} theme={theme} unit={unit} mode={selection.mode} onPick={onPick} /></LoadingBoundary> :
           <Loading>Grafik yükleniyor</Loading>}
     </div>
     {focus && <PointSummary focus={focus} modelName={modelName} unit={unit} showError={Boolean(manual) || !overview || !activeCase}
