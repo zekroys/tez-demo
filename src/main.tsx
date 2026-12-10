@@ -306,7 +306,7 @@ function App() {
         let items = path === optionsPath ? optionItems : undefined;
         if (!items) {
           const response = await fetch(path, { signal: controller.signal });
-          if (!response.ok) throw new Error("Deney seçenekleri yüklenemedi.");
+          if (!response.ok) throw new Error("Seçenekler yüklenemedi.");
           items = (await response.json() as ExperimentList).items;
         }
         const cohort = archivedRecipes(items).filter((item) => item.horizon_hours === desired.horizon);
@@ -318,10 +318,10 @@ function App() {
         const resolvedExperiment = candidates
           .filter((item) => Object.entries(recipePatch).every(([key, value]) => recipeOf(item)[key as keyof Recipe] === value))
           .sort((left, right) => score(right) - score(left) || left.id.localeCompare(right.id))[0];
-        if (!resolvedExperiment) throw new Error("Bu seçim için arşivde deney kaydı bulunamadı.");
+        if (!resolvedExperiment) throw new Error("Bu seçim için kayıt yok.");
         const point = await nearestValidOrigin(resolvedExperiment, desired.origin, controller.signal);
         if (controller.signal.aborted || generation !== selectionGeneration.current) return;
-        if (!point) throw new Error("Seçilen deney için geçerli arşiv tahmini bulunamadı.");
+        if (!point) throw new Error("Bu seçim için kullanılabilir tahmin yok.");
 
         setResolvedCatalog({ path, items });
         setSelection({ ...desired, origin: point.origin.utc, day: point.origin.utc.slice(0, 10) });
@@ -331,12 +331,12 @@ function App() {
           family.length === 0 && (MODELS[resolvedExperiment.model_family] ?? resolvedExperiment.model_family),
           point.origin.utc !== desired.origin && point.origin.utc.slice(0, 16).replace("T", " ") + " UTC",
         ].filter(Boolean);
-        setSelectionNotice(adjusted.length ? `Arşiv seçimi güncellendi (${adjusted.join(", ")}).` : "");
+        setSelectionNotice(adjusted.length ? `Seçim güncellendi (${adjusted.join(", ")}).` : "");
         setSelectionRetry(null);
       } catch (error) {
         if (controller.signal.aborted || generation !== selectionGeneration.current) return;
         setSelectionNotice("");
-        setSelectionError(error instanceof Error ? error.message : "Arşiv seçimi tamamlanamadı.");
+        setSelectionError(error instanceof Error ? error.message : "Seçim güncellenemedi.");
       } finally {
         if (!controller.signal.aborted && generation === selectionGeneration.current) setSelectionPending(false);
       }
@@ -377,7 +377,7 @@ function App() {
   const chartError = manifest.error ?? model.error ?? options.error ??
     (activeMode === "series" ? series.error : single.error ?? history.error);
   const chartNotice = optionItems && !experiment && !model.pending && !manifest.pending
-    ? "Bu seçim için arşivde deney kaydı bulunamadı." : !dateValid ? "Dönem içinden bir tarih seçin." : undefined;
+    ? "Bu seçim için kayıt yok." : !dateValid ? "Dönem içinden bir tarih seçin." : undefined;
   const chartRetry = manifest.error ? manifest.retry : model.error ? model.retry : options.error ? options.retry
     : activeMode === "series" ? series.retry : single.error ? single.retry : history.retry;
 
@@ -461,7 +461,7 @@ function App() {
           onPick={(origin) => setSelection((previous) =>
             ({ ...(previous ?? selection), origin, day: origin.slice(0, 10) }))} />
           : <section className="panel forecast pending-forecast"><h2>Tahmin özeti</h2>
-            {initial.error ? <ErrorMessage error={initial.error} retry={initial.retry} /> : <Loading>Arşiv vakası yükleniyor</Loading>}</section>}
+            {initial.error ? <ErrorMessage error={initial.error} retry={initial.retry} /> : <Loading>Örnek tahmin yükleniyor</Loading>}</section>}
         <FindingsPanel data={findings.data} pending={findings.pending} error={findings.error} retry={findings.retry} />
       </div>
       {!automaticPresentation && studyScope}
@@ -480,9 +480,9 @@ function App() {
         <p>Persistence başlangıç saatindeki ölçümü, Seasonal Naive-24 hedefin 24 saat öncesindeki ölçümü kullanır. 24 saatlik ufukta iki referans aynıdır.</p>
         {catalog.data && <p>Veri sürümü <code>{catalog.data.data_version}</code></p>}
         <ul className="source-links">
-          <li><a href={endpoint("catalog")} target="_blank" rel="noreferrer">Yerel veri kataloğu ve birimler</a></li>
-          <li><a href={endpoint("findings")} target="_blank" rel="noreferrer">Bulguların protokolü ve kaynak kayıtları</a></li>
-          {focus && <li><a href={endpoint("source", { id: focus.prediction.source_id })} target="_blank" rel="noreferrer">Seçili arşiv tahmininin kaynağı</a></li>}
+          <li><a href={endpoint("catalog")} target="_blank" rel="noreferrer">Veri kataloğu ve birimler</a></li>
+          <li><a href={endpoint("findings")} target="_blank" rel="noreferrer">Bulguların yöntemi ve kaynakları</a></li>
+          {focus && <li><a href={endpoint("source", { id: focus.prediction.source_id })} target="_blank" rel="noreferrer">Seçili tahminin kaynağı</a></li>}
         </ul>
       </div>
     </Modal>}

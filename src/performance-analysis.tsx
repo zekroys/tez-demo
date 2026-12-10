@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { count, endpoint, FOLLOWUP, MODELS, POLLUTANTS, POSTHOC, ROLLING, useArchive, WINDOWS,
+import { count, endpoint, EVALUATION_LABELS, EVALUATION_METHODS, FOLLOWUP, MODELS, POLLUTANTS, POSTHOC, ROLLING, useArchive, WINDOWS,
   type Evaluation, type ExperimentList, type Horizon, type Performance, type Pollutant, type Source, type Theme } from "./archive";
 import { AnalysisChart } from "./charts";
 import { metricNames, type Metric } from "./comparison-data";
@@ -55,7 +55,7 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
   const error = catalog.error ?? metrics.error;
   const followOptions = ["selected", "historical_reference"].map((value) => {
     const item = cohort.find((row) => row.role === value);
-    const role = value === "selected" ? "Kilitli model" : "Tarihsel model";
+    const role = value === "selected" ? "Seçilen model" : "Önceki referans";
     return { value, name: item ? `${MODELS[item.model_family]} · ${role}` : role, disabled: !!catalog.data && !item };
   });
   const describe = {
@@ -79,7 +79,7 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
 
   return <div className="comparisons-page analysis-page">
     <header className="lab-intro"><h1>Performans analizleri</h1>
-      <p>Arşiv tahminlerinin hata profili ve ortak hedef saatleri.</p></header>
+      <p>Hatanın zamana ve tahmin ufkuna göre değişimi</p></header>
     <section className="panel comparison-section" aria-labelledby="analysis-title">
       <div className="comparison-heading"><h2 id="analysis-title">Model performansı</h2>
         <div className="forecast-controls">
@@ -93,8 +93,8 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
       <details className="advanced-settings comparison-advanced">
           <summary>Gelişmiş ayarlar</summary>
         <div className="forecast-controls advanced-controls">
-          <Filter label="Deney dönemi" value={protocol} change={(value) => setProtocol(value as Evaluation)}
-            options={[{ value: ROLLING, name: "2019–2022 · Rolling doğrulama" }, { value: FOLLOWUP, name: "2023–2025 · Kilitli M1 takibi" }]} />
+          <Filter label="Değerlendirme" value={protocol} change={(value) => setProtocol(value as Evaluation)}
+            options={[{ value: ROLLING, name: EVALUATION_LABELS[ROLLING] }, { value: FOLLOWUP, name: EVALUATION_LABELS[FOLLOWUP] }]} />
           <Filter label="Tahmin ufku" value={horizon} change={(value) => setHorizon(Number(value) as Horizon)}
             options={analysisHorizons.map((value) => ({ value, name: value + " saat", disabled: !!catalog.data &&
               !available.some((item) => item.horizon_hours === value && (rolling
@@ -102,11 +102,12 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
           <Filter label="Eğitim penceresi" value={rolling ? window : experiment?.training_window ?? ""}
             change={setWindow} options={rolling ? Object.entries(WINDOWS).map(([value, name]) => ({ value, name, disabled: !!catalog.data &&
               !cohort.some((item) => item.model_family === model && item.training_window === value && item.feature_set === feature) }))
-              : [{ value: experiment?.training_window ?? "", name: WINDOWS[experiment?.training_window ?? ""] ?? "Tarif bulunamadı" }]} />
+              : [{ value: experiment?.training_window ?? "", name: WINDOWS[experiment?.training_window ?? ""] ?? "Eğitim penceresi yok" }]} />
           <Filter label="Özellik seti" value={rolling ? feature : "M1"} change={setFeature}
             options={featureSets.map((value) => ({ value, name: value, disabled: rolling ? !!catalog.data &&
               !cohort.some((item) => item.model_family === model && item.training_window === window && item.feature_set === value) : value !== "M1" }))} />
         </div>
+        <p>{EVALUATION_METHODS[protocol]}</p>
       </details>
       <div className="mode-options analysis-tabs" role="tablist" aria-label="Performans analizi">
         {orderedTabs.map((key) => <button type="button" role="tab" key={key} id={"analysis-tab-" + key}
@@ -114,32 +115,34 @@ export function PerformanceAnalysis({ theme }: { theme: Theme }) {
           onKeyDown={(event) => moveTab(event, key)} onClick={() => setScope(key)}>{tabs[key]}</button>)}
       </div>
       <div role="tabpanel" id="analysis-panel" aria-labelledby={"analysis-tab-" + scope} tabIndex={0}>
-        <div className="analysis-scope-heading"><p className="summary-context">{describe}</p>
-          {scope === "hour" && <Filter label="Saat dilimi" value={timezone} change={setTimezone}
-            options={[{ value: "utc", name: "UTC" }, { value: "madrid", name: "Madrid yerel saati" }]} />}</div>
+        {scope === "hour" && <div className="analysis-scope-heading">
+          <Filter label="Saat dilimi" value={timezone} change={setTimezone}
+            options={[{ value: "utc", name: "UTC" }, { value: "madrid", name: "Madrid yerel saati" }]} /></div>}
         {error ? <ErrorMessage error={error} retry={catalog.error ? catalog.retry : metrics.retry} />
-          : catalog.pending || metrics.pending ? <Loading>Arşiv metrikleri yükleniyor</Loading>
-            : !experiment ? <div className="lab-notice" role="status"><p>Seçili dönem, kirletici ve ufukta bu arşiv tarifi bulunamadı.</p>
+          : catalog.pending || metrics.pending ? <Loading>Ölçütler yükleniyor</Loading>
+            : !experiment ? <div className="lab-notice" role="status"><p>Bu seçim için model sonucu yok.</p>
               {!rolling && followRole !== "selected" && <button type="button" className="button" onClick={() => setFollowRole("selected")}>
-                Kilitli modeli kullan</button>}</div>
+                Seçilen modeli kullan</button>}</div>
               : <>
                 <p className="analysis-context">{MODELS[experiment.model_family]} · {POLLUTANTS[pollutant]} · {experiment.training_window ? WINDOWS[experiment.training_window] + " · " : ""}
                   {experiment.feature_set ?? ""}{scope === "horizon" ? "" : ` · ${horizon} saat`}</p>
                 {hasValue ? <AnalysisChart points={rows.map((row) => ({ label: row.label, value: row[metric], n: row.n }))}
                   kind={scope === "year" || scope === "hour" ? "line" : "bar"} metric={metricNames[metric]} unit={metricUnit(metric)} theme={theme} />
                   : <p className="chart-notice" role="status">{scope === "horizon"
-                    ? "Bu tarif için en az iki ufukta ortak, uygun hedef saati bulunamadı." : "Bu ölçüt için geçerli arşiv değeri yok."}</p>}
+                    ? "Ufukları karşılaştırmak için yeterli ortak saat yok." : "Bu ölçüt için değer yok."}</p>}
                 {scope === "horizon" && !!metrics.data?.common_n && <p className="analysis-note">
-                  Ortak hedef örneklemi <strong>{count(metrics.data.common_n)}</strong> saat.
-                  {" "}Arşivdeki toplam uygun saat sayıları ufka göre değişebilir.</p>}
+                  Karşılaştırılan ortak saat sayısı <strong>{count(metrics.data.common_n)}</strong> saat.
+                </p>}
                 {best && <p className="analysis-note">Gözlenen {metric === "r2" ? "en yüksek" : "en düşük"} {metricNames[metric]} değeri
                   {" "}<strong>{best.label}</strong> grubunda ({metricValue(best[metric], metric)} {metricUnit(metric)}, n = {count(best.n)}).
-                  Bu gruplar arası fark için anlamlılık testi sunulmuyor.</p>}
+                </p>}
                 {!!limited.length && <p className="analysis-note">Az örnekli gruplar (n &lt; 30) {limited.map((row) => row.label).join(", ")}.</p>}
                 {!!empty.length && <p className="analysis-note">{scope === "horizon" ? "Ortak değeri bulunmayan ufuklar" : "Geçerli kayıt bulunmayan gruplar"}
                   {" "}{empty.map((row) => row.label).join(", ")}.</p>}
                 <details className="metric-details">
-                  <summary>Metrikler, örneklem ve kaynaklar</summary>
+                  <summary>Ölçütler, örneklem ve kaynaklar</summary>
+                  <p>{describe} Gözlenen grup farkları için anlamlılık testi sunulmuyor.</p>
+                  {scope === "horizon" && <p>Kullanılabilir saat sayısı ufka göre değişebilir.</p>}
                   {scope === "season" && <p className="analysis-note">İlkbahar Mart–Mayıs, yaz Haziran–Ağustos, sonbahar Eylül–Kasım, kış Aralık–Şubat.</p>}
                   {scope === "hour" && timezone === "madrid" && <p className="analysis-note">
                     Sonbaharda tekrarlanan yerel saat iki farklı UTC kaydını içerir. İlkbaharda atlanan yerel saat için ek kayıt üretilmez.</p>}

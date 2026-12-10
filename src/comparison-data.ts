@@ -13,7 +13,7 @@ export interface ScoreRow { id: string; label: string; score: Score; experiment?
 export function experimentLabel(item: Experiment) {
   const label = MODELS[item.model_family] ?? item.model_family;
   if (item.protocol !== FOLLOWUP) return label;
-  return label + (item.role === "selected" ? " · Kilitli" : " · Tarihsel");
+  return label + (item.role === "selected" ? " · Seçilen" : " · Önceki referans");
 }
 
 export function recipeLabel(item: Pick<Experiment, "training_window" | "feature_set">) {

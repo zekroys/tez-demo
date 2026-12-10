@@ -40,7 +40,7 @@ export function Explainability({ theme }: { theme: Theme }) {
     <header className="lab-intro"><h1>Açıklanabilir yapay zekâ</h1>
       <p>Model tahmin yaparken hangi bilgilerden yararlanıyor?</p></header>
     <section className="panel comparison-section" aria-labelledby="xai-title">
-      <div className="comparison-heading"><h2 id="xai-title">Kilitli M1 modellerinin açıklamaları</h2>
+      <div className="comparison-heading"><h2 id="xai-title">Tahminde öne çıkan girdiler</h2>
         <div className="forecast-controls">
           <Filter label="Kirletici" value={pollutant} change={(value) => setPollutant(value as Pollutant)}
             options={pollutants.map((value) => ({ value, name: POLLUTANTS[value],
@@ -48,7 +48,7 @@ export function Explainability({ theme }: { theme: Theme }) {
           <Filter label="Tahmin ufku" value={horizon} change={(value) => setHorizon(Number(value) as Horizon)}
             options={analysisHorizons.map((value) => ({ value, name: value + " saat",
               disabled: !!catalog.data && !models.some((item) => item.pollutant === pollutant && item.horizon_hours === value) }))} />
-          <Filter label="Kullanılabilir model" value={selected?.candidate_id ?? ""} change={setModel}
+          <Filter label="Model" value={selected?.candidate_id ?? ""} change={setModel}
             options={selected ? choices.map((item) => ({ value: item.candidate_id, name: MODELS[item.family] }))
               : [{ value: "", name: catalog.pending ? "Yükleniyor" : "Açıklama kaydı yok", disabled: true }]} />
         </div></div>
@@ -68,21 +68,21 @@ export function Explainability({ theme }: { theme: Theme }) {
           onClick={() => setTab(key)}>{label}</button>)}
       </div>
       <div role="tabpanel" id="xai-panel" tabIndex={0} aria-labelledby={"xai-tab-" + tab}>
-        {catalog.error ? <ErrorMessage error={catalog.error} retry={catalog.retry} /> : catalog.pending ? <Loading>Açıklanmış tarifler yükleniyor</Loading>
-          : !selected ? <p className="chart-notice" role="status">Bu kirletici ve ufuk için açıklanabilirlik arşiv kaydı yok.</p> : <>
+        {catalog.error ? <ErrorMessage error={catalog.error} retry={catalog.retry} /> : catalog.pending ? <Loading>Model açıklamaları yükleniyor</Loading>
+          : !selected ? <p className="chart-notice" role="status">Bu kirletici ve ufuk için açıklama yok.</p> : <>
             {tab === "global" && <>
-              <p className="analysis-context"><strong>{selected.method}</strong> · {count(selected.n)} açıklama saati</p>
+              <p className="analysis-context">{count(selected.n)} tahmin saati</p>
               {features.error ? <ErrorMessage error={features.error} retry={features.retry} /> : features.pending
-                ? <Loading>Özellik atıfları yükleniyor</Loading> : globalRows.length ? <GlobalImportance rows={globalRows} />
-                  : <p className="chart-notice" role="status">Bu tarif için eşleşen genel açıklama bulunamadı.</p>}
+                ? <Loading>Girdi katkıları yükleniyor</Loading> : globalRows.length ? <GlobalImportance rows={globalRows} />
+                  : <p className="chart-notice" role="status">Bu model için genel açıklama yok.</p>}
             </>}
             {(tab === "groups" || tab === "horizons") && (groups.error ? <ErrorMessage error={groups.error} retry={groups.retry} />
-              : groups.pending ? <Loading>Blok permütasyonu yükleniyor</Loading> : tab === "groups" ?
+              : groups.pending ? <Loading>Özellik gruplarının sonuçları yükleniyor</Loading> : tab === "groups" ?
                 <GroupPanel all={groups.data?.items ?? []} selected={selected} countOfModels={models.length} />
                 : <HorizonPanel all={groups.data?.items ?? []} selected={pollutant} />)}
             {tab === "sequence" && (features.error || periods.error ?
               <ErrorMessage error={(features.error ?? periods.error)!} retry={features.error ? features.retry : periods.retry} />
-              : features.pending || periods.pending ? <Loading>Sekans katkıları yükleniyor</Loading>
+              : features.pending || periods.pending ? <Loading>Zamana göre katkılar yükleniyor</Loading>
                 : <SequencePanel rows={globalRows} periods={periods.data?.items ?? []} selected={selected} theme={theme} />)}
             <details className="metric-details xai-details">
               <summary>Yöntem, örneklem ve sınırlılıklar</summary>
@@ -131,9 +131,9 @@ function GlobalImportance({ rows }: { rows: GlobalFeature[] }) {
     key: [row.stream, row.feature, row.lag].join("/"),
     label: featureName(row.feature) + (row.lag === null ? "" : " · " + lagLabel(row.lag)),
     value: row.mean_abs_attribution,
-    note: row.stream === "sequence" ? "Geçmiş dizi girdisi" : groupNames[row.group],
+    note: row.stream === "sequence" ? "Zaman dizisi girdisi" : groupNames[row.group],
   }));
-  return <XaiBars bars={chart} caption="Seçili modelde en yüksek 10 ortalama mutlak atıf (µg/m³)" suffix="" />;
+  return <XaiBars bars={chart} caption="Ortalama mutlak katkısı en yüksek 10 girdi (µg/m³)" suffix="" />;
 }
 
 function groupTable(rows: GroupImpact[]) {
@@ -151,16 +151,17 @@ function GroupPanel({ all, selected, countOfModels }: { all: GroupImpact[]; sele
     .sort((a, b) => b.delta_mae_mean - a.delta_mae_mean)[0]?.group === "history").length;
   const items = common.filter((row) => row.candidate_id === selected.candidate_id);
   const fine = all.filter((row) => row.candidate_id === selected.candidate_id && row.scope === "svr_fine");
-  if (items.length !== 3) return <p className="chart-notice" role="status">Bu tarifte üç ortak grubun permütasyon kaydı eşleşmedi.</p>;
+  if (items.length !== 3) return <p className="chart-notice" role="status">Bu modelde üç girdi grubunun ortak sonucu yok.</p>;
   return <>
-    <p className="analysis-context">{count(items[0].n)} ortak UTC başlangıç saati · {items[0].repeats} tekrar</p>
     {recipes.length === countOfModels && <p className="analysis-note"><strong>{biggest}/{recipes.length}</strong> modelde en büyük MAE artışı,
-      kirletici geçmişi bloğu karıştırıldığında görüldü.</p>}
-    <XaiBars caption="Grup karıştırıldıktan sonra MAE değişimi (µg/m³)" suffix=""
+      geçmiş kirletici ölçümleri karıştırıldığında görüldü.</p>}
+    <XaiBars caption="Girdi grubu karıştırıldığında MAE değişimi (µg/m³)" suffix=""
       bars={items.slice().sort((a, b) => b.delta_mae_mean - a.delta_mae_mean).map((row) =>
         ({ key: row.group, label: groupNames[row.group], value: row.delta_mae_mean, note: sign(row.relative_mae_increase_pct, 2) + "%" }))} />
-    <p className="analysis-note">Başlangıç MAE’si {decimal(items[0].base_mae, 3)} {unit}. Her grup 24 saatlik bloklar halinde ayrı karıştırılır.
-      Yüzde değişimin paydası karıştırma öncesindeki MAE’dir. Grupların değişimleri birbirine eklenemez.</p>
+    <details className="metric-details"><summary>Karıştırma testi nasıl yapıldı?</summary>
+      <p>{count(items[0].n)} ortak UTC başlangıç saati · {items[0].repeats} tekrar. Başlangıç MAE’si {decimal(items[0].base_mae, 3)} {unit}.
+        Her grup 24 saatlik bloklarla ayrı karıştırılır. Yüzde fark karıştırma öncesindeki MAE’ye göredir. Grup farkları ayrı yorumlanır.</p>
+    </details>
     {!!fine.length && <details className="metric-details"><summary>SVR için ayrıntılı özellik grupları</summary>{groupTable(fine)}</details>}
   </>;
 }
@@ -169,20 +170,20 @@ function SequencePanel({ rows, periods, selected, theme }: {
   rows: GlobalFeature[]; periods: SequencePeriod[]; selected: Diagnostics; theme: Theme;
 }) {
   if (selected.method !== "Integrated Gradients") return <p className="chart-notice" role="status">
-    Bu tarifte sekans Integrated Gradients kaydı yok. Zamansal katkı LSTM ve GRU tariflerinde bulunur.</p>;
+    Saatlere göre girdi katkısı LSTM ve GRU modellerinde gösterilir.</p>;
   const active = periods.filter((item) => item.candidate_id === selected.candidate_id);
   const profile = sequenceProfile(rows, active);
   const recent = active.find((item) => item.from_lag === -5 && item.to_lag === 0);
   const range = periods.filter((item) => item.from_lag === -5 && item.to_lag === 0).map((item) => item.sequential_share_pct);
-  if (!recent || !profile.length) return <p className="chart-notice" role="status">Bu tarifin gerçek dizi adımları ve dönem özeti eşleşmedi.</p>;
+  if (!recent || !profile.length) return <p className="chart-notice" role="status">Bu model için saatlere göre katkı sonucu yok.</p>;
   return <>
-    <p className="analysis-context">Integrated Gradients · {profile.length} kayıtlı saat adımı · {count(selected.n)} açıklama saati</p>
-    <p className="summary-context">Saat adımının mutlak dizi atfındaki payı (%)</p>
-    <AnalysisChart points={profile.map((row) => ({ ...row, n: selected.n }))} kind="line" metric="Mutlak IG payı" unit="%" theme={theme} />
-    <p className="analysis-note">Başlangıç saati t ile biter. Son 6 saat bu tarifin dizi atfının <strong>%{decimal(recent.sequential_share_pct, 1)}</strong>’ini
-      oluşturdu. Dört LSTM/GRU tarifinde bu pay %{decimal(Math.min(...range), 1)}–{decimal(Math.max(...range), 1)} aralığındaydı.</p>
+    <p className="analysis-context">{profile.length} geçmiş saat · {count(selected.n)} tahmin saati</p>
+    <p className="summary-context">Her geçmiş saatin toplam mutlak katkıdaki payı (%)</p>
+    <AnalysisChart points={profile.map((row) => ({ ...row, n: selected.n }))} kind="line" metric="Mutlak katkı payı" unit="%" theme={theme} />
+    <p className="analysis-note">Tahmin başlangıcına kadarki son 6 saat, bu modelin zaman dizisi katkısının <strong>%{decimal(recent.sequential_share_pct, 1)}</strong>’ini
+      oluşturdu. Dört LSTM/GRU modelinde bu pay %{decimal(Math.min(...range), 1)}–{decimal(Math.max(...range), 1)} aralığındaydı.</p>
     <details className="metric-details"><summary>Altı saatlik dönemlerin ayrıntısı</summary>
-      <p className="analysis-note">Pay, sekans kanal ve zaman koordinatlarındaki ortalama mutlak IG toplamından hesaplanır.
+      <p className="analysis-note">Pay, Integrated Gradients ile hesaplanan mutlak atıfların dizi kanalları ve saatler boyunca toplamına dayanır.
         Tablo bağlamındaki katkılar ayrı tutulur.</p>
       <table className="comparison-table"><thead><tr><th>Geçmiş adımlar</th><th>Mutlak IG toplamı ({unit})</th><th>Dizi içi pay</th></tr></thead>
         <tbody>{active.map((row) => <tr key={row.from_lag}><th scope="row">{lagLabel(row.from_lag)}–{lagLabel(row.to_lag)}</th>
@@ -201,9 +202,9 @@ function HorizonPanel({ all, selected }: { all: GroupImpact[]; selected: Polluta
     return early == null || late == null ? undefined : late - early;
   };
   const sameScope = !!common.length && common.every((item) => item.n === common[0].n && item.repeats === common[0].repeats);
-  if (!sameScope) return <p className="chart-notice" role="status">Ufuklar için eşleşen blok permütasyonu özetleri bulunamadı.</p>;
+  if (!sameScope) return <p className="chart-notice" role="status">Ufuklar için karşılaştırılabilir sonuç yok.</p>;
   return <>
-    <p className="analysis-context">Meteoroloji bloğu · {count(common[0].n)} ortak UTC saati</p>
+    <p className="analysis-context">Meteoroloji girdileri · {count(common[0].n)} ortak UTC saati</p>
     <div className="comparison-table-wrap"><table className="comparison-table xai-horizons">
       <caption>Karıştırma sonrası göreli MAE artışı (%)</caption>
       <thead><tr><th>Kirletici</th>{analysisHorizons.map((hour) => <th key={hour}>{hour} saat</th>)}<th>24 − 1 sa</th></tr></thead>
@@ -213,7 +214,7 @@ function HorizonPanel({ all, selected }: { all: GroupImpact[]; selected: Polluta
       </tr>; })}</tbody>
     </table></div>
     {(delta("pm25") ?? 0) > 0 && (delta("pm10") ?? 0) > 0 && (delta("no2") ?? 0) < 0 && (delta("o3") ?? 0) < 0 &&
-      <p className="analysis-note">1 saatten 24 saate meteoroloji bloğunun göreli etkisi PM₂.₅ ve PM₁₀’da arttı, NO₂ ve O₃’te azaldı.
+      <p className="analysis-note">Meteoroloji karıştırıldığında görülen göreli hata artışı, 24 saatlik tahminde 1 saate göre PM₂.₅ ve PM₁₀’da daha yüksek, NO₂ ve O₃’te daha düşüktü.
         Son sütun yüzde puan farkıdır. Ufukların model ailesi ve eğitim penceresi farklı olabilir.</p>}
     <details className="metric-details"><summary>{POLLUTANTS[selected]} için üç özellik grubunun ufuklara göre değişimi</summary>
       <table className="comparison-table"><caption>Göreli MAE artışı (%)</caption><thead><tr><th>Grup</th>
@@ -247,21 +248,21 @@ function LocalExplanation({ selected }: { selected: Diagnostics }) {
   const error = list.error ?? point.error ?? values.error;
   return <section className="panel comparison-section">
     <details className="xai-local" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>Arşivdeki yerel tahmin açıklamaları</summary>
-      <p className="analysis-note">Yerel atıf, seçili UTC başlangıcındaki tahminin kendi referansına göre değişimini gösterir.</p>
-      {examples.length > 0 && <Filter label="Arşiv açıklama saati" value={origin} change={setChosen}
+      <summary>Tek tahminin açıklaması</summary>
+      <p className="analysis-note">Girdilerin seçilen tahmini referans değere göre ne kadar artırdığı veya azalttığı gösterilir.</p>
+      {examples.length > 0 && <Filter label="Açıklanacak tahmin saati" value={origin} change={setChosen}
         options={examples.map((row) => ({ value: originOf(row), name: localDate(originOf(row)) + " · " + row.band }))} />}
       {error ? <ErrorMessage error={error} retry={list.error ? list.retry : point.error ? point.retry : values.retry} /> :
-        list.pending || point.pending || values.pending ? <Loading>Yerel açıklama yükleniyor</Loading> :
+        list.pending || point.pending || values.pending ? <Loading>Tahmin açıklaması yükleniyor</Loading> :
           rows?.length && record ? <>
             <p className="analysis-context">{localDate(origin)} → {localDate(record.target_utc)}
               {" · "}Tahmin {decimal(record.prediction, 2)} · Referans {decimal(record.base, 2)} · Ölçüm {decimal(record.actual, 2)} {unit}</p>
-            <div className="comparison-table-wrap"><table className="comparison-table"><caption>En büyük işaretli katkılar (µg/m³)</caption>
+            <div className="comparison-table-wrap"><table className="comparison-table"><caption>Tahmini en çok değiştiren girdiler (µg/m³)</caption>
               <thead><tr><th>Girdi</th><th>Katkı</th></tr></thead>
               <tbody>{rows.map((row) => <tr key={row.rank}><th scope="row">{featureName(row.input)}</th><td>{sign(row.attribution)}</td></tr>)}</tbody>
             </table></div>
             <SourceList sources={point.data?.sources} />
-          </> : open && <p className="chart-notice" role="status">Bu seçim için eşleşen yerel açıklama kaydı bulunamadı.</p>}
+          </> : open && <p className="chart-notice" role="status">Bu saat için tahmin açıklaması yok.</p>}
     </details>
   </section>;
 }

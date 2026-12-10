@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChartLine, ChevronLeft, ChevronRight, Layers3,
   Target, X } from "lucide-react";
 import {
-  CATEGORIES, FOLLOWUP, MODELS, POLLUTANTS, POSTHOC, ROLLING, WINDOWS,
+  CATEGORIES, EVALUATION_LABELS, EVALUATION_METHODS, FOLLOWUP, MODELS, POLLUTANTS, POSTHOC, ROLLING, WINDOWS,
   archiveHour, count, dayLabel, decimal, endpoint, HOUR, hourLabel, iso, timeLabel, yearsLabel,
   type Catalog, type Category, type Evaluation, type Experiment, type Findings, type ForecastPoint,
   type HistoricalCase, type Horizon, type Observation, type Performance, type Pollutant, type Recipe, type Theme,
@@ -108,17 +108,17 @@ export function FindingsPanel({ data, pending, error, retry }: {
   const totalWindows = windows ? Object.values(windows).reduce((total, value) => total + value, 0) : 0;
   const entries = data && windows ? [
     { title: "Meteoroloji katkısı", value: "%" + decimal(data.rolling.weather.median_mae_pct, 3),
-      description: `Medyan MAE azalması. ${data.rolling.weather.improved}/${data.rolling.weather.configurations} eşleşmede hata düştü.`,
-      metricTitle: "Ortalama mutlak hatadaki medyan azalma" },
+      description: `Standart hava bilgileri eklendiğinde ${data.rolling.weather.improved}/${data.rolling.weather.configurations} karşılaştırmada MAE düştü.`,
+      metricTitle: "Medyan MAE azalması" },
     { title: "Eğitim geçmişi", value: `${windows.last_5_calendar_years}/${totalWindows}`,
-      description: `En düşük hata 5 yıllık geçmişle en sık görüldü. 10 yıl ${windows.last_10_calendar_years}, tüm geçmiş ${windows.all_history} kez öne çıktı.` },
+      description: `En düşük MAE’yi en sık 5 yıllık geçmiş verdi. 10 yıl ${windows.last_10_calendar_years}, tüm geçmiş ${windows.all_history} kez öne çıktı.` },
     { title: "Yeni model aileleri", value: `${data.followup.improvement_retained}/${data.followup.new_recipes}`,
-      description: "Bu model tariflerinde hata azalması takipte de sürdü." },
-    { title: "Bağımsız takip", value: `${data.followup.holm_both_improved}/${data.followup.n}`,
-      description: "Bu karşılaştırmalarda hata azalması iki istatistiksel sınamada da desteklendi." },
+      description: "Bağımsız testte hata azalmasının sürdüğü model kurulumları." },
+    { title: "Bağımsız test", value: `${data.followup.holm_both_improved}/${data.followup.n}`,
+      description: "Hata azalmasının her iki istatistiksel testte de desteklendiği karşılaştırmalar." },
     { title: "Güneş radyasyonu (SSR)", value: "%" + decimal(data.rolling.ssr.median_mae_pct, 3),
-      description: `Genel medyan MAE azalması. NO₂’nin 6 saatlik tahmininde ${data.rolling.no2_6h.improved}/${data.rolling.no2_6h.n} eşleşmede hata düştü.`,
-      metricTitle: "Ortalama mutlak hatadaki genel medyan azalma" },
+      description: `Model doğrulamasında, NO₂’nin 6 saatlik tahmininde ${data.rolling.no2_6h.improved}/${data.rolling.no2_6h.n} karşılaştırmada MAE düştü.`,
+      metricTitle: "Tüm SSR karşılaştırmalarında medyan MAE azalması" },
   ] : [];
   return <section id="bilimsel-sonuclar" className="findings panel" aria-labelledby="findings-title" aria-busy={pending}>
     <header className="findings-header"><h2 id="findings-title">Araştırma bulguları</h2></header>
@@ -131,8 +131,8 @@ export function FindingsPanel({ data, pending, error, retry }: {
         </span>
       </li>)}
     </ul><details className="metric-details finding-details"><summary>Değerlendirme ayrıntıları</summary>
-      <p>Meteoroloji, M1 eğitim geçmişi ve SSR sonuçları 2019–2022 Rolling doğrulamasına aittir. MAE, ortalama mutlak hatadır.</p>
-      <p>Yeni model aileleri ve bağımsız değerlendirme 2023–2025 kilitli M1 takibine aittir. Hata azalması
+      <p>Meteoroloji, M1 eğitim geçmişi ve SSR sonuçları 2019–2022 model doğrulamasına aittir. MAE, ortalama mutlak hatadır.</p>
+      <p>2023–2025 bağımsız testinde daha önce seçilen M1 modelleri değerlendirildi. Hata azalması
         {" "}{data.followup.holm_both_improved}/{data.followup.n} karşılaştırmada iki Holm sınamasında da desteklendi.</p>
       <p>SSR ile NO₂’nin 6 saatlik tahmininde görülen {data.rolling.no2_6h.improved} hata azalmasının
         {" "}{data.rolling.no2_6h.holm_both_improved}’u iki Holm sınamasında da desteklendi.</p>
@@ -143,10 +143,10 @@ export function FindingsPanel({ data, pending, error, retry }: {
 export function describeCase(item: HistoricalCase) {
   const value = decimal(item.selection.selection_value, 2);
   switch (item.category) {
-    case "high_observed": return `Uygun arşiv saatlerinde en yüksek ölçüm ${value} µg/m³.`;
+    case "high_observed": return `Karşılaştırılan saatlerde en yüksek ölçüm ${value} µg/m³.`;
     case "rapid_change": return `Ardışık iki ölçüm arasındaki en büyük değişim ${value} µg/m³.`;
-    case "beats_references": return `Modelin mutlak hatası, daha yakın referanstan ${value} µg/m³ daha düşük.`;
-    case "meteorology_gain": return `M0 ve M1 eşleştirmesinde hata ${value} µg/m³ azaldı.`;
+    case "beats_references": return `Modelin mutlak hatası, en iyi referansın hatasından ${value} µg/m³ daha düşük.`;
+    case "meteorology_gain": return `Standart meteoroloji eklendiğinde hata ${value} µg/m³ azaldı.`;
     case "model_failure": return `Modelin mutlak hatası, iki referansın da en az ${value} µg/m³ üzerinde.`;
     case "day_ahead_value": return `24 saatlik hedefte modelin mutlak hatası ortak referanstan ${value} µg/m³ daha düşük.`;
   }
@@ -157,12 +157,12 @@ export function CasePicker({ cases, error, retry, onChoose, close }: {
 }) {
   const [category, setCategory] = useState<Category | "all">("all");
   const filtered = cases?.filter((item) => category === "all" || item.category === category);
-  return <Modal title="Tarihsel vakalar" close={close} className="case-modal">
+  return <Modal title="Örnek tahminler" close={close} className="case-modal">
     <div className="modal-body">
-      <p className="modal-intro">Vakalar gerçekleşen gözlem ve hataya göre seçildi. Her satır arşivden tek bir başlangıç ve hedef saatini açar.</p>
-      <label className="field case-filter"><span className="control-label">Vaka türü</span>
+      <p className="modal-intro">Örnekler ölçümlere ve tahmin hatalarına göre seçildi. Bir örneği grafikte açabilirsiniz.</p>
+      <label className="field case-filter"><span className="control-label">Örnek türü</span>
         <select value={category} onChange={(event) => setCategory(event.currentTarget.value as Category | "all")}>
-          <option value="all">Tüm vakalar{cases ? " (" + cases.length + ")" : ""}</option>
+          <option value="all">Tüm örnekler{cases ? " (" + cases.length + ")" : ""}</option>
           {Object.entries(CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
@@ -176,7 +176,7 @@ export function CasePicker({ cases, error, retry, onChoose, close }: {
           <button className="button" type="button" onClick={() => onChoose(item)}
             aria-label={POLLUTANTS[item.sample.experiment.pollutant] + " " + CATEGORIES[item.category] + " vakasını grafikte aç"}>Grafikte aç</button>
         </li>)}
-      </ul> : <Loading>Vakalar yükleniyor</Loading>}
+      </ul> : <Loading>Örnekler yükleniyor</Loading>}
     </div>
   </Modal>;
 }
@@ -196,7 +196,7 @@ function PointSummary({ focus, modelName, unit, advance, allowPrevious, allowNex
   ];
   return <div className="point-summary">
     <div className="point-times">
-      <div className="point-selection" aria-label="Seçilen arşiv tahmininin saatleri" aria-live="polite">
+      <div className="point-selection" aria-label="Tahminin başlangıç ve hedef saatleri" aria-live="polite">
         <span><i className="origin-key" />Başlangıç <b data-testid="origin-time">{timeLabel(focus.origin.utc)}</b></span>
         <span><i className="target-key" />Hedef <b data-testid="target-time">{timeLabel(focus.target.utc)}</b></span>
         <span className="point-utc">UTC</span>
@@ -214,15 +214,15 @@ function PointSummary({ focus, modelName, unit, advance, allowPrevious, allowNex
         <dd data-testid={"value-" + metric.key}>{decimal(metric.value, 2)}{metric.value === null ? <small> Veri yok</small> : <small> {unit}</small>}</dd>
       </div>)}
     </dl>
-    {showError && <p className="point-error">Bu saate ait mutlak tahmin hatası
+    {showError && <p className="point-error">Bu saatin mutlak hatası
       {" "}<strong data-testid="point-absolute-error">{absoluteError === null ? "Hesaplanamıyor" : decimal(absoluteError, 2) + " " + unit}</strong>
     </p>}
     {!focus.common_eligible && <p className="gap-note" role="status">
       {focus.eligibility_reasons.includes("target_outside_evaluation_boundary")
-        ? "Hedef saat deney döneminin dışında."
-        : focus.eligibility_reasons.includes("target_observation_missing") ? "Hedef saatte ölçüm eksik. Bu saat için karşılaştırılabilir arşiv tahmini yok."
-          : focus.eligibility_reasons.includes("origin_observation_missing") ? "Başlangıç saatinde ölçüm eksik. Bu saat için karşılaştırılabilir arşiv tahmini yok."
-            : "Bu saatte ortak değerlendirme koşullarını karşılayan arşiv tahmini yok."}
+        ? "Hedef saat değerlendirme döneminin dışında."
+        : focus.eligibility_reasons.includes("target_observation_missing") ? "Hedef saatte karşılaştırma için ölçüm yok."
+          : focus.eligibility_reasons.includes("origin_observation_missing") ? "Başlangıç saatinde gerekli ölçüm yok."
+            : "Bu saatte karşılaştırılabilir tahmin yok."}
     </p>}
   </div>;
 }
@@ -283,12 +283,12 @@ function LaboratorySuggestions({ manual, selection, years }: {
       <p>{manual.selectionNotice}</p>
     </div>}
     {!manual.dateValid && <div className="lab-notice" role="status">
-      <p><strong>{dayLabel(selection.origin)}</strong> tarihi {yearsLabel(years)} deney döneminin dışında.
-        {nearestDate.pending ? " En yakın arşiv tarihi aranıyor."
-          : nearestDate.origin ? ` En yakın kullanılabilir başlangıç ${dayLabel(nearestDate.origin)}, ${hourLabel(nearestDate.origin)} UTC.`
-            : nearestDate.error ? " En yakın arşiv tarihi yüklenemedi."
-              : manual.selectionPending ? " Uygun arşiv deneyi aranıyor."
-                : " Dönem içinden bir tarih seçebilirsiniz."}</p>
+      <p><strong>{dayLabel(selection.origin)}</strong> tarihi {yearsLabel(years)} değerlendirme döneminin dışında.
+        {nearestDate.pending ? " En yakın uygun tarih aranıyor."
+          : nearestDate.origin ? ` Önerilen başlangıç ${dayLabel(nearestDate.origin)}, ${hourLabel(nearestDate.origin)} UTC.`
+            : nearestDate.error ? " Tarih önerisi yüklenemedi."
+              : manual.selectionPending ? " Uygun tahmin aranıyor."
+                : " Bu dönemden bir tarih seçin."}</p>
       {nearestDate.origin && <button className="button" type="button"
         onClick={() => manual.acceptDate(nearestDate.origin!)}>Önerilen tarihi kullan</button>}
       {nearestDate.error && <button className="button" type="button" onClick={nearestDate.retry}>Tarih önerisini yeniden dene</button>}
@@ -312,14 +312,14 @@ function PeriodPerformance({ performance, unit }: { performance: Performance; un
     ["Seasonal Naive-24’e göre MAE kazanımı", percent(performance.skill_seasonal_24)],
   ];
   return <section className="period-performance" aria-labelledby="performance-title">
-    <h3 id="performance-title">Deney dönemi performansı</h3>
-    <p>{performance.period.replace("-", "–")} · Ortak örneklemde birleştirilmiş metrikler</p>
+    <h3 id="performance-title">Dönem performansı</h3>
     <dl className="primary-metrics">{primary.map(([label, value, description]) => <div key={label}>
       <dt>{label}</dt><dd>{value}<small>{description}</small></dd></div>)}</dl>
     <details className="metric-details">
-      <summary>Diğer performans metrikleri</summary>
+      <summary>Ölçüt ayrıntıları</summary>
+      <p>{performance.period.replace("-", "–")} · Ölçütler ortak saatler üzerinden hesaplandı.</p>
       <dl>{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      <a href={endpoint("source", { id: performance.source_id })} target="_blank" rel="noreferrer">Metriklerin arşiv kaynağı</a>
+      <a href={endpoint("source", { id: performance.source_id })} target="_blank" rel="noreferrer">Ölçütlerin kaynağı</a>
     </details>
   </section>;
 }
@@ -346,21 +346,21 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
     if (selection.mode === "single") onPick(iso(originTime + delta * HOUR));
     else if (points?.[focusIndex + delta]) onPick(points[focusIndex + delta].origin.utc);
   };
-  const periodControl = <label className="field period-control"><span className="control-label">Deney dönemi</span>
-    <select aria-label="Deney dönemi" value={selection.protocol} disabled={manual?.selectionPending}
+  const periodControl = <label className="field period-control"><span className="control-label">Değerlendirme</span>
+    <select aria-label="Değerlendirme" value={selection.protocol} disabled={manual?.selectionPending}
       onChange={(event) => onChange({ protocol: event.currentTarget.value as Evaluation })}>
-      <option value={FOLLOWUP}>{manual ? "2023–2025 · Kilitli M1 takibi" : "Kilitli takip"}</option>
-      {manual?.posthocAvailable && <option value={POSTHOC}>2023–2025 · Genişletilmiş post-hoc M1</option>}
-      <option value={ROLLING}>{manual ? "2019–2022 · Rolling doğrulama" : "Rolling doğrulama"}</option>
+      <option value={FOLLOWUP}>{EVALUATION_LABELS[FOLLOWUP]}</option>
+      {manual?.posthocAvailable && <option value={POSTHOC}>{EVALUATION_LABELS[POSTHOC]}</option>}
+      <option value={ROLLING}>{EVALUATION_LABELS[ROLLING]}</option>
     </select>
   </label>;
   const casesControl = <button className="text-button case-trigger" type="button" onClick={openCases}>
-    Tarihsel vakalar{caseCount ? " (" + caseCount + ")" : ""}
+    Örnek tahminler{caseCount ? " (" + caseCount + ")" : ""}
   </button>;
   return <section id="tahmin-ozeti" className={"forecast panel" + (overview ? " forecast-overview" : "")}
     aria-labelledby="forecast-title" aria-busy={pending}>
     <header className="forecast-header">
-      <h2 id="forecast-title">{overview ? "Tahmin özeti" : "Arşiv tahminleri"}</h2>
+      <h2 id="forecast-title">{overview ? "Tahmin özeti" : "Kayıtlı tahminler"}</h2>
       {casesControl}
       <div className={"forecast-controls" + (manual ? " manual-controls" : "")}>
       <label className="field"><span className="control-label">Kirletici</span>
@@ -400,17 +400,17 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
       </label>}
       </div>
     </header>
-    {manual?.selectionPending && <Loading>Arşiv tahmini yükleniyor</Loading>}
+    {manual?.selectionPending && <Loading>Tahmin yükleniyor</Loading>}
     {manual && <LaboratorySuggestions manual={manual} selection={selection} years={years} />}
     {!overview && caseItem && <div className="case-context">
       <div><strong>{CATEGORIES[caseItem.category]}</strong><p>{describeCase(caseItem)}</p>
         {caseItem.paired_sample && <p>M0 tahmini {decimal(caseItem.paired_sample.point.prediction.value, 2)} {unit}.</p>}
-        <small>Tarihsel simülasyon · Vaka başlangıcı {timeLabel(caseItem.sample.point.origin.utc)} UTC</small></div>
+        <small>Örnek başlangıcı {timeLabel(caseItem.sample.point.origin.utc)} UTC</small></div>
       <button type="button" className="icon-button" aria-label="Vakayı kapat" onClick={() => onChange({ historicalCase: null })}><X /></button>
     </div>}
     {manual && <div className="chart-type">
       <div className="mode-options" role="group" aria-label="Tahmin görünümü">
-        <button type="button" aria-pressed={selection.mode === "series"} onClick={() => onChange({ mode: "series" })}>Saatlik arşiv</button>
+        <button type="button" aria-pressed={selection.mode === "series"} onClick={() => onChange({ mode: "series" })}>Saatlik tahminler</button>
         <button type="button" aria-pressed={selection.mode === "single"} onClick={() => onChange({ mode: "single" })}>Tek tahmin</button>
       </div>
     </div>}
@@ -421,7 +421,7 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
         canRender && focus && experiment ? <ForecastChart key={experiment.id + "/" + selection.mode}
           points={points} history={history} pollutant={selection.pollutant}
           focus={focus} theme={theme} unit={unit} mode={selection.mode} onPick={onPick} /> :
-          <Loading>Arşiv grafiği yükleniyor</Loading>}
+          <Loading>Grafik yükleniyor</Loading>}
     </div>
     {focus && <PointSummary focus={focus} modelName={modelName} unit={unit} showError={Boolean(manual) || !overview || !activeCase}
       allowPrevious={selection.mode === "single" ? originTime > Date.UTC(years[0], 0, 1) : focusIndex > 0}
@@ -435,17 +435,15 @@ export function ForecastPanel({ selection, overview, experiment, focus, points, 
       {activeCase.paired_sample && <span> M0 tahmini {decimal(activeCase.paired_sample.point.prediction.value, 2)} {unit}.</span>}
     </p>}
     {manual && experiment && <div className="forecast-method">
-      <span className="control-label">Tahmin yöntemi</span> <strong>Arşiv tahmini</strong>
+      <strong>Kayıtlı tahmin</strong>
     </div>}
     {manual && <details className="advanced-settings forecast-advanced">
       <summary>Gelişmiş ayarlar</summary>
       <div className="forecast-controls advanced-controls">{periodControl}<RecipeFields {...manual} advanced /></div>
-      {selection.protocol !== ROLLING && <p>{selection.protocol === FOLLOWUP
-        ? "Kilitli takip önceden seçilen M1 modellerini ve tarihsel referansları içerir."
-        : "Genişletilmiş takipte dokuz aile, 2019–2022’de seçilen kendi eğitim penceresiyle değerlendirilir."}</p>}
+      <p>{EVALUATION_METHODS[selection.protocol]}</p>
     </details>}
     {manual && <details className="performance-details">
-      <summary>Dönem performans metrikleri</summary>
+      <summary>Dönem performansı</summary>
       {performance ? <PeriodPerformance performance={performance} unit={unit} />
         : performanceError ? <ErrorMessage error={performanceError} retry={retryPerformance} /> : null}
     </details>}

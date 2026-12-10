@@ -28,7 +28,7 @@ export async function nearestValidOrigin(experiment: Experiment, origin: string,
     if (response.ok) {
       const { point }: ArchiveForecast = await response.json();
       if (point.common_eligible && point.prediction.value !== null) return point;
-    } else if (response.status !== 404) throw new Error("Arşiv tahmini okunamadı.");
+    } else if (response.status !== 404) throw new Error("Tahmin yüklenemedi.");
   }
   const anchor = Math.max(first, Math.min(end - 1, requested));
   const center = Math.max(first, Math.min(end - PAGE, anchor - PAGE / 2));
@@ -40,7 +40,7 @@ export async function nearestValidOrigin(experiment: Experiment, origin: string,
       const response = await fetch(endpoint("series", {
         experiment_id: experiment.id, from: iso(start), to: iso(Math.min(end, start + PAGE)),
       }), { signal });
-      if (!response.ok) throw new Error("Arşivde geçerli tahmin tarihleri aranamadı.");
+      if (!response.ok) throw new Error("Uygun tarihler yüklenemedi.");
       const series = await response.json() as ArchiveSeries;
       return series.items.filter((point) => point.common_eligible && point.prediction.value !== null);
     }));

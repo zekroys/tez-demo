@@ -46,11 +46,10 @@ export function TrainingHistory({ theme }: { theme: Theme }) {
 
   return <div className="comparisons-page analysis-page">
     <header className="lab-intro"><h1>Eğitim geçmişi</h1>
-      <p>Daha fazla geçmiş veri kullanmak her zaman daha başarılı tahmin sağlar mı?</p></header>
+      <p>En düşük hatayı veren eğitim süresi senaryoya göre değişti.</p></header>
     <section className="panel comparison-section" aria-labelledby="training-general">
       <div className="comparison-heading"><h2 id="training-general">En düşük MAE veren eğitim pencereleri</h2></div>
-      <p className="summary-context">M1 · Aynı model ailesi, kirletici ve ufuk içinde</p>
-      {tallies.error ? <ErrorMessage error={tallies.error} retry={tallies.retry} /> : tallies.pending ? <Loading>Pencere sayımları yükleniyor</Loading> :
+      {tallies.error ? <ErrorMessage error={tallies.error} retry={tallies.retry} /> : tallies.pending ? <Loading>Sonuçlar yükleniyor</Loading> :
         total ? <>
           <figure className="training-tallies" aria-label={`${total} karşılaştırmada en düşük MAE veren pencereler`}>
             {windows.map((window) => <div className="training-tally" key={window}>
@@ -58,10 +57,12 @@ export function TrainingHistory({ theme }: { theme: Theme }) {
               <strong>{totals[window]}/{total}</strong><span>%{decimal(100 * totals[window] / total, 1)}</span>
             </div>)}
           </figure>
-          <p className="analysis-note"><strong>Hayır.</strong> En düşük hata farklı eğitim pencerelerinde görüldü. Bu dağılım, arşivdeki eşleştirilmiş M1 deneylerini özetler.</p>
           {outcomes.data && <p className="analysis-note">Tüm geçmişe göre medyan göreli MAE farkı 5 yıllık pencerede %{contrast("last_5_calendar_years")},
             10 yıllık pencerede %{contrast("last_10_calendar_years")}. Negatif fark daha düşük hata demektir.</p>}
-        </> : <p className="chart-notice">Kayıtlı pencere sayımı bulunamadı.</p>}
+        </> : <p className="chart-notice">Eğitim süresi özeti yok.</p>}
+      <details className="metric-details"><summary>Yöntem ve kapsam</summary>
+        <p>2019–2022 model doğrulamasında M1 için eğitim süreleri aynı model ailesi, kirletici ve tahmin ufku içinde karşılaştırıldı.</p>
+      </details>
     </section>
     <section className="panel comparison-section" aria-labelledby="training-detail">
       <div className="comparison-heading"><h2 id="training-detail">Eğitim pencerelerini karşılaştır</h2>
@@ -75,28 +76,29 @@ export function TrainingHistory({ theme }: { theme: Theme }) {
       <details className="advanced-settings comparison-advanced"><summary>Gelişmiş ayarlar</summary>
         <div className="forecast-controls"><Filter label="Özellik seti" value={feature} change={setFeature}
           options={featureSets.map((value) => ({ value, name: value }))} /></div>
-        <p>2019–2022 Rolling doğrulama · M1. Üç pencerenin ortak saatleri ve birleştirilmiş dört yıllık metrikleri kullanılır.</p>
+        <p>Üç pencere için ölçütler 2019–2022’nin ortak saatleri üzerinden hesaplanır.</p>
       </details>
-      {detail.error ? <ErrorMessage error={detail.error} retry={detail.retry} /> : detail.pending ? <Loading>Deneyler yükleniyor</Loading> :
+      {detail.error ? <ErrorMessage error={detail.error} retry={detail.retry} /> : detail.pending ? <Loading>Sonuçlar yükleniyor</Loading> :
         common ? <>
           <p className="summary-context">{POLLUTANTS[pollutant]} · {MODELS[family]} · {horizon} saat · {feature} · {count(rows[0].item!.n)} ortak saat</p>
           <AnalysisChart points={rows.map(({ window, item }) => ({ label: WINDOWS[window], value: item![metric], n: item!.n }))}
             kind="horizontal" metric={metricNames[metric]} unit={metricUnit(metric)} theme={theme} />
           {best && <p className="analysis-note">Bu koşulda {metric === "r2" ? "en yüksek" : "en düşük"} {metricNames[metric]} değeri
             {" "}{WINDOWS[best.training_window!]} penceresinde görüldü ({metricValue(best[metric], metric)} {metricUnit(metric)}).
-            Pencereler arasındaki bu kıyas için kayıtlı bir anlamlılık testi gösterilmiyor.</p>}
-          <details className="metric-details"><summary>Metrikler, hata farkı ve kaynaklar</summary>
+          </p>}
+          <details className="metric-details"><summary>Ölçütler, hata farkı ve kaynaklar</summary>
+            <p>Bu karşılaştırmanın anlamlılık testi gösterilmiyor.</p>
             <MetricsTable rows={rows.map(({ item, window }) => ({ ...item!, label: WINDOWS[window] }))}
-              caption="Birleştirilmiş metrikler · MAE ve RMSE µg/m³, R² boyutsuz" />
-            {allHistory != null && <p className="analysis-note">Tüm geçmişe göre işaretli MAE farkı
+              caption="Dönem geneli · MAE ve RMSE µg/m³, R² boyutsuz" />
+            {allHistory != null && <p className="analysis-note">Tüm geçmişe göre MAE farkı
               {" "}{rows.slice(0, 2).map(({ item, window }) => `${WINDOWS[window]} ${decimal(item!.mae === null ? null : item!.mae - allHistory, 3)} µg/m³`).join(" · ")}.</p>}
             <SourceList sources={detail.data?.sources} />
           </details>
-        </> : <p className="chart-notice" role="status">Üç pencere için aynı değerlendirme örneklemi bulunamadı.</p>}
+        </> : <p className="chart-notice" role="status">Üç eğitim penceresini karşılaştırmak için ortak sonuç yok.</p>}
     </section>
     <section className="panel comparison-section" aria-labelledby="training-scenarios">
       <div className="comparison-heading"><h2 id="training-scenarios">Kirletici ve ufka göre pencere sonuçları</h2></div>
-      <p className="summary-context">M1 · İlk üç sütun dokuz aile içindeki birincilik sayılarıdır. Son sütun seçili aileyi gösterir.</p>
+      <p className="summary-context">M1 için her sürenin kaç ailede en düşük MAE’yi verdiği ve seçilen ailenin en iyi süresi.</p>
       {outcomes.error ? <ErrorMessage error={outcomes.error} retry={outcomes.retry} /> : outcomes.pending ? <Loading>Senaryolar yükleniyor</Loading> :
         <div className="comparison-table-wrap" tabIndex={0} role="region" aria-label="Eğitim penceresi senaryo tablosu">
           <table className="comparison-table training-scenario-table"><thead><tr><th>Kirletici</th><th>Ufuk</th>

@@ -17,9 +17,9 @@ export type PresentationScene = {
 const scenes: PresentationScene[] = [
   { id: "scene-1", title: "Araştırmanın tanıtımı", route: "genel-bakis",
     readySelector: ".study-scope li", focusSelector: ".study-scope", duration: 10 },
-  { id: "scene-2", title: "Tarihsel hava kalitesi tahmini", route: "genel-bakis",
+  { id: "scene-2", title: "Örnek hava kalitesi tahmini", route: "genel-bakis",
     readySelector: ".forecast-chart", focusSelector: "#tahmin-ozeti", duration: 15 },
-  { id: "scene-3", title: "Saatlik arşiv tahminleri", route: "genel-bakis",
+  { id: "scene-3", title: "Saatlik tahminler", route: "genel-bakis",
     readySelector: "#tahmin-ozeti .forecast-chart[aria-label^='Hedef UTC saatlerine']", focusSelector: "#tahmin-ozeti", duration: 15 },
   { id: "scene-4", title: "Model karşılaştırmaları", route: "model-karsilastirmalari",
     readySelector: ".model-ranking .ranking-model", focusSelector: ".model-ranking", duration: 13 },
@@ -309,37 +309,37 @@ export function PresentationPlayer({ catalog, findings, onSceneChange, onExit }:
       case "scene-1":
         return catalog
           ? `${catalog.station.name} · ${catalog.pollutants.length} kirletici · ${catalog.horizon_hours.length} tahmin ufku · ${count(catalog.counts.rolling_cells)} deney kombinasyonu`
-          : "Araştırma kapsamı yerel katalogdan yükleniyor.";
+          : "Araştırma kapsamı yükleniyor.";
       case "scene-2":
-        return "Seçilmiş tarihsel vaka · NO₂ · 6 saat · XGBoost. Model tahmini, gerçekleşen ölçüm ve referanslar birlikte gösterilir.";
+        return "NO₂ · 6 saat · XGBoost tahmini, ölçüm ve referanslar.";
       case "scene-3":
-        return "Saatlik arşiv tahminleri, hedef saatteki ölçümler ve referanslarla karşılaştırılır.";
+        return "Saatlik tahminler hedefteki ölçüm ve referanslarla karşılaştırılır.";
       case "scene-4":
         return "Dokuz model ailesinin ortalama mutlak hatası aynı saatlerde karşılaştırıldı.";
       case "scene-5":
         return windows && windowTotal
-          ? `M1 · 5 yıl ${count(windows.last_5_calendar_years)}/${count(windowTotal)} · 10 yıl ${count(windows.last_10_calendar_years)}/${count(windowTotal)} · tüm geçmiş ${count(windows.all_history)}/${count(windowTotal)}. Uzun geçmiş her zaman daha iyi değildir.`
+          ? `M1 · 5 yıl ${count(windows.last_5_calendar_years)}/${count(windowTotal)} · 10 yıl ${count(windows.last_10_calendar_years)}/${count(windowTotal)} · tüm geçmiş ${count(windows.all_history)}/${count(windowTotal)}. En iyi eğitim süresi senaryoya göre değişti.`
           : "Eğitim penceresi karşılaştırmaları yükleniyor.";
       case "scene-6":
         return findings
-          ? `Sekiz meteoroloji girdisi birlikte eklenir: ${count(findings.rolling.weather.improved)}/${count(findings.rolling.weather.configurations)} eşleşmede MAE düştü; medyan azalma %${decimal(findings.rolling.weather.median_mae_pct, 3)}. Bu tekil nedensel etki değildir.`
-          : "Meteoroloji bulguları kaynak veriden yükleniyor.";
+          ? `Standart meteoroloji eklendiğinde ${count(findings.rolling.weather.improved)}/${count(findings.rolling.weather.configurations)} karşılaştırmada MAE düştü. Medyan azalma %${decimal(findings.rolling.weather.median_mae_pct, 3)}.`
+          : "Meteoroloji sonuçları yükleniyor.";
       case "scene-7":
         return findings
-          ? `Güneş radyasyonuyla medyan MAE azalması %${decimal(findings.rolling.ssr.median_mae_pct, 3)}. Altı saatlik NO₂ tahmininde ${count(findings.rolling.no2_6h.improved)}/${count(findings.rolling.no2_6h.n)} eşleşmede hata düştü. ${count(findings.rolling.no2_6h.holm_both_improved)} azalma iki testte de desteklendi.`
-          : "Güneş radyasyonu bulguları kaynak veriden yükleniyor.";
+          ? `Model doğrulamasında güneş radyasyonuyla medyan MAE azalması %${decimal(findings.rolling.ssr.median_mae_pct, 3)}. Altı saatlik NO₂ tahmininde ${count(findings.rolling.no2_6h.improved)}/${count(findings.rolling.no2_6h.n)} karşılaştırmada hata düştü. ${count(findings.rolling.no2_6h.holm_both_improved)} azalma iki testte de desteklendi.`
+          : "Güneş radyasyonu sonuçları yükleniyor.";
       case "scene-8":
         return permutation
-          ? `${permutation.history}/${permutation.models} modelde en büyük blok permütasyonu MAE artışı kirletici geçmişinde görüldü. Açıklama, nedensellik değil model duyarlılığıdır.`
-          : permutationError || "Gerçek açıklanabilirlik grafiği ve blok permütasyonu yükleniyor.";
+          ? `${permutation.history}/${permutation.models} modelde en büyük MAE artışı geçmiş kirletici ölçümleri karıştırıldığında görüldü.`
+          : permutationError || "Model açıklamaları yükleniyor.";
       case "scene-9":
         return findings
-          ? `${findings.followup.improvement_retained}/${findings.followup.new_recipes} yeni tarifte hata azalması sürdü. ${findings.followup.holm_both_improved} senaryo iki testte de desteklendi.${independentEvidence
+          ? `${findings.followup.improvement_retained}/${findings.followup.new_recipes} yeni model kurulumunda hata azalması bağımsız testte sürdü. ${findings.followup.holm_both_improved} senaryoda hata azalması her iki istatistiksel testte desteklendi.${independentEvidence
             ? ` PM₁₀–1 sa ${independentEvidence.pm10Model} / ${independentEvidence.pm10Reference}; O₃–24 sa ${independentEvidence.o3Model} / ${independentEvidence.o3Reference}${independentEvidence.o3HigherError ? " · GRU MAE daha yüksek" : ""}.`
             : " PM₁₀ ve O₃ senaryo ayrıntıları yükleniyor."}`
-          : "Bağımsız takip bulguları kaynak veriden yükleniyor.";
+          : "Bağımsız test sonuçları yükleniyor.";
       default:
-        return "Uzun dönemli karşılaştırma, eğitim geçmişi, özellik katkıları, bağımsız takip ve açıklanabilirlik tek araştırma protokolünde incelendi.";
+        return "En düşük hata model, kirletici, tahmin ufku ve eğitim geçmişine göre değişti.";
     }
   })();
 

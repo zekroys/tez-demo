@@ -1,0 +1,933 @@
+YeniTEZ web demosu — arayüz metni değişiklikleri
+Karşılaştırma temeli: 2736e80
+
+Köşeli parantezler dinamik değerleri gösterir. Cümle parçaları birden çok ekranda veya duruma göre kullanılır.
+
+Genel Bakış ve Tahmin Laboratuvarı (overview.tsx)
+-------------------------------------------------
+Önce  Medyan MAE azalması. [hatası azalan / toplam] eşleşmede hata düştü.
+Sonra Standart hava bilgileri eklendiğinde [hatası azalan / toplam] karşılaştırmada MAE düştü.
+
+Önce  Ortalama mutlak hatadaki medyan azalma
+Sonra Medyan MAE azalması
+
+Önce  En düşük hata 5 yıllık geçmişle en sık görüldü. 10 yıl [10 yıl sayısı], tüm geçmiş [tüm geçmiş sayısı] kez öne çıktı.
+Sonra En düşük MAE’yi en sık 5 yıllık geçmiş verdi. 10 yıl [10 yıl sayısı], tüm geçmiş [tüm geçmiş sayısı] kez öne çıktı.
+
+Önce  Bu model tariflerinde hata azalması takipte de sürdü.
+Sonra Bağımsız testte hata azalmasının sürdüğü model kurulumları.
+
+Önce  Bağımsız takip
+Sonra Bağımsız test
+
+Önce  Bu karşılaştırmalarda hata azalması iki istatistiksel sınamada da desteklendi.
+Sonra Hata azalmasının her iki istatistiksel testte de desteklendiği karşılaştırmalar.
+
+Önce  Genel medyan MAE azalması. NO₂’nin 6 saatlik tahmininde [hatası azalan / toplam] eşleşmede hata düştü.
+Sonra Model doğrulamasında, NO₂’nin 6 saatlik tahmininde [hatası azalan / toplam] karşılaştırmada MAE düştü.
+
+Önce  Ortalama mutlak hatadaki genel medyan azalma
+Sonra Tüm SSR karşılaştırmalarında medyan MAE azalması
+
+Önce  Meteoroloji, M1 eğitim geçmişi ve SSR sonuçları 2019–2022 Rolling doğrulamasına aittir.
+Sonra Meteoroloji, M1 eğitim geçmişi ve SSR sonuçları 2019–2022 model doğrulamasına aittir.
+
+Önce  Yeni model aileleri ve bağımsız değerlendirme 2023–2025 kilitli M1 takibine aittir.
+Sonra 2023–2025 bağımsız testinde daha önce seçilen M1 modelleri değerlendirildi.
+
+Önce  Uygun arşiv saatlerinde en yüksek ölçüm
+Sonra Karşılaştırılan saatlerde en yüksek ölçüm
+
+Önce  daha yakın referanstan
+Sonra en iyi referansın hatasından
+
+Önce  M0 ve M1 eşleştirmesinde hata
+Sonra Standart meteoroloji eklendiğinde hata
+
+Önce  Tarihsel vakalar
+Sonra Örnek tahminler
+
+Önce  Vakalar gerçekleşen gözlem ve hataya göre seçildi. Her satır arşivden tek bir başlangıç ve hedef saatini açar.
+Sonra Örnekler ölçümlere ve tahmin hatalarına göre seçildi. Bir örneği grafikte açabilirsiniz.
+
+Önce  Vaka türü
+Sonra Örnek türü
+
+Önce  Tüm vakalar
+Sonra Tüm örnekler
+
+Önce  Vakalar yükleniyor
+Sonra Örnekler yükleniyor
+
+Önce  Seçilen arşiv tahmininin saatleri
+Sonra Tahminin başlangıç ve hedef saatleri
+
+Önce  Bu saate ait mutlak tahmin hatası
+Sonra Bu saatin mutlak hatası
+
+Önce  Hedef saat deney döneminin dışında.
+Sonra Hedef saat değerlendirme döneminin dışında.
+
+Önce  Hedef saatte ölçüm eksik. Bu saat için karşılaştırılabilir arşiv tahmini yok.
+Sonra Hedef saatte karşılaştırma için ölçüm yok.
+
+Önce  Başlangıç saatinde ölçüm eksik. Bu saat için karşılaştırılabilir arşiv tahmini yok.
+Sonra Başlangıç saatinde gerekli ölçüm yok.
+
+Önce  Bu saatte ortak değerlendirme koşullarını karşılayan arşiv tahmini yok.
+Sonra Bu saatte karşılaştırılabilir tahmin yok.
+
+Önce  deney döneminin dışında.
+Sonra değerlendirme döneminin dışında.
+
+Önce  En yakın arşiv tarihi aranıyor.
+Sonra En yakın uygun tarih aranıyor.
+
+Önce  En yakın kullanılabilir başlangıç
+Sonra Önerilen başlangıç
+
+Önce  En yakın arşiv tarihi yüklenemedi.
+Sonra Tarih önerisi yüklenemedi.
+
+Önce  Uygun arşiv deneyi aranıyor.
+Sonra Uygun tahmin aranıyor.
+
+Önce  Dönem içinden bir tarih seçebilirsiniz.
+Sonra Bu dönemden bir tarih seçin.
+
+Önce  Deney dönemi performansı
+Sonra Dönem performansı
+
+Önce  [Dönem] · Ortak örneklemde birleştirilmiş metrikler
+Sonra [Dönem] · Ölçütler ortak saatler üzerinden hesaplandı. (Ölçüt ayrıntılarına alındı.)
+
+Önce  Diğer performans metrikleri
+Sonra Ölçüt ayrıntıları
+
+Önce  Metriklerin arşiv kaynağı
+Sonra Ölçütlerin kaynağı
+
+Önce  Deney dönemi
+Sonra Değerlendirme
+
+Önce  2023–2025 · Kilitli M1 takibi / Kilitli takip
+Sonra Bağımsız test
+
+Önce  2023–2025 · Genişletilmiş post-hoc M1
+Sonra Keşifsel karşılaştırma
+
+Önce  2019–2022 · Rolling doğrulama / Rolling doğrulama
+Sonra Model doğrulaması
+
+Önce  "Arşiv tahminleri"
+Sonra "Kayıtlı tahminler"
+
+Önce  Tarihsel simülasyon · Vaka başlangıcı
+Sonra Örnek başlangıcı
+
+Önce  Saatlik arşiv
+Sonra Saatlik tahminler
+
+Önce  Arşiv grafiği yükleniyor
+Sonra Grafik yükleniyor
+
+Önce  Arşiv tahmini yükleniyor
+Sonra Tahmin yükleniyor
+
+Önce  Tahmin yöntemi Arşiv tahmini
+Sonra Kayıtlı tahmin
+
+Önce  Kilitli takip önceden seçilen M1 modellerini ve tarihsel referansları içerir. / Genişletilmiş takipte dokuz aile, 2019–2022’de seçilen kendi eğitim penceresiyle değerlendirilir.
+Sonra Her seçim için Gelişmiş ayarlar’da dönem ve kapsam açıklaması. Model doğrulaması: 2019–2022’de yıllar sırayla değerlendirme için ayrıldı. Modeller aynı saatlerde karşılaştırıldı. Bağımsız test: 2019–2022 doğrulamasında seçilen M1 modelleri ve önceki referanslar 2023–2025’te karşılaştırıldı. Bu dönem eğitim ve model seçimine katılmadı. Keşifsel karşılaştırma: Dokuz model ailesi, 2019–2022’de seçilen kendi M1 eğitim penceresiyle 2023–2025’in ortak saatlerinde karşılaştırıldı. Bu karşılaştırma sonradan yapıldı.
+
+Önce  Dönem performans metrikleri
+Sonra Dönem performansı
+
+Genel Bakış, seçim uyarıları ve kaynak menüsü (main.tsx)
+--------------------------------------------------------
+Önce  Deney seçenekleri yüklenemedi.
+Sonra Seçenekler yüklenemedi.
+
+Önce  Bu seçim için arşivde deney kaydı bulunamadı.
+Sonra Bu seçim için kayıt yok.
+
+Önce  Seçilen deney için geçerli arşiv tahmini bulunamadı.
+Sonra Bu seçim için kullanılabilir tahmin yok.
+
+Önce  Arşiv seçimi güncellendi
+Sonra Seçim güncellendi
+
+Önce  Arşiv seçimi tamamlanamadı.
+Sonra Seçim güncellenemedi.
+
+Önce  Arşiv vakası yükleniyor
+Sonra Örnek tahmin yükleniyor
+
+Önce  Yerel veri kataloğu ve birimler
+Sonra Veri kataloğu ve birimler
+
+Önce  Bulguların protokolü ve kaynak kayıtları
+Sonra Bulguların yöntemi ve kaynakları
+
+Önce  Seçili arşiv tahmininin kaynağı
+Sonra Seçili tahminin kaynağı
+
+Tahmin Laboratuvarı uyarıları (laboratory.ts)
+---------------------------------------------
+Önce  Arşiv tahmini okunamadı.
+Sonra Tahmin yüklenemedi.
+
+Önce  Arşivde geçerli tahmin tarihleri aranamadı.
+Sonra Uygun tarihler yüklenemedi.
+
+Tahmin grafiklerinin erişilebilir açıklamaları (charts.tsx)
+-----------------------------------------------------------
+Önce  Ortak hedef [hedef saat] UTC. Gerçek ölçümler ve seçilen modellerin arşiv tahminleri.
+Sonra [hedef saat] UTC hedefi için ölçüm ve model tahminleri.
+
+Önce  saatindeki tek arşiv tahmini.
+Sonra saatindeki kayıtlı tahmin.
+
+Önce  gözlem, arşiv tahmini ve referans grafiği.
+Sonra ölçüm, kayıtlı tahmin ve referanslar.
+
+Model Karşılaştırmaları (model-comparisons.tsx)
+-----------------------------------------------
+Önce  Deney dönemi
+Sonra Değerlendirme
+
+Önce  2019–2022 · Rolling doğrulama
+Sonra Model doğrulaması
+
+Önce  2023–2025 · Kilitli M1 takibi
+Sonra Bağımsız test
+
+Önce  2023–2025 · Genişletilmiş post-hoc M1
+Sonra Keşifsel karşılaştırma
+
+Önce  Her ailenin doğrulama penceresi
+Sonra Her ailenin seçilen penceresi
+
+Önce  Tüm kayıtlı pencereler
+Sonra Tüm eğitim pencereleri
+
+Önce  Kilitli takipte yalnızca arşivlenmiş M1 tarifleri ve tarihsel karşılaştırıcı bulunur. / Aileler ortak saatlerde, 2019–2022’de seçilen kendi M1 eğitim pencereleriyle değerlendirilir. / Dokuz model ailesi, aynı eğitim penceresi ve özellik setiyle sıralanır.
+Sonra Paylaşılan üç değerlendirme açıklaması Gelişmiş ayarlar’da. Model doğrulamasında dokuz aile aynı eğitim penceresi ve özellik setiyle sıralanır.
+
+Önce  Ortak deney sonuçları yükleniyor
+Sonra Sonuçlar yükleniyor
+
+Önce  Bu filtrelerle sıralama için yeterli ortak değerlendirme sonucu bulunamadı. Gelişmiş ayarlardan deney koşullarını kontrol edin.
+Sonra Bu seçimde modelleri sıralamak için yeterli ortak sonuç yok.
+
+Önce  Sıralama aktarımı
+Sonra Model sıralaması dönemler arasında değişti mi?
+
+Önce  2019–2022 doğrulaması ve 2023–2025 keşifsel takip karşılaştırıldı. Spearman ve Kendall, sıralamaların benzerliğini ölçer. Regret, kilitli modelin takipte gözlenen en düşük MAE’ye göre ek hatasıdır.
+Sonra 2019–2022 doğrulaması ile 2023–2025 keşifsel karşılaştırması incelendi. Spearman ve Kendall sıralamaların benzerliğini ölçer. Ek hata (regret), önceden seçilen modelin 2023–2025’te gözlenen en düşük MAE’ye göre farkıdır.
+
+Önce  top-1 uyumu
+Sonra senaryoda aynı model ilk sırada
+
+Önce  Medyan regret
+Sonra Medyan ek hata
+
+Önce  Kilitli [model] · Takipte en düşük MAE
+Sonra Önceden seçilen [model] · Sonraki dönemde en düşük MAE
+
+Önce  Kilitli / Takipte en düşük MAE
+Sonra Önceden seçilen / Sonraki dönemde en düşük MAE
+
+Önce  12 senaryonun sıra ölçüleri
+Sonra 12 senaryoda sıralama ve hata farkı
+
+Önce  Sıralama aktarımı tablosu
+Sonra Dönemlere göre model sıralaması
+
+Önce  Seçili senaryonun ayrı Holm testleri
+Sonra Seçili senaryonun Holm testleri
+
+Önce  Aday
+Sonra Model
+
+Önce  En yüksek / en düşük gözlenen model [ölçüt] değeri
+Sonra En yüksek / en düşük [ölçüt]
+
+Önce  Bu sıralama betimseldir. Kilitli modele karşı post-hoc testler Sıralama aktarımı bölümündedir.
+Sonra Sıra, gözlenen değerlere dayanır. Önceden seçilen modele karşı keşifsel Holm testleri dönemler arası sıralama bölümündedir.
+
+Önce  Kilitli aday ile tarihsel karşılaştırıcının MAE farkı için yayımlanmış Holm p değerleri
+Sonra Seçilen model ile önceki referansın MAE farkı için Holm p değerleri
+
+Önce  Arşivde MAE farkı sıfır.
+Sonra MAE farkı sıfır.
+
+Önce  Aday lehine sonuç iki blok genişliğinde de destekleniyor.
+Sonra Seçilen modelde hata azalması iki blok uzunluğunda da destekleniyor.
+
+Önce  Aday lehine sonuç iki blok genişliğinde birden desteklenmiyor.
+Sonra Seçilen modelde hata azalması her iki blok uzunluğunda birden desteklenmiyor.
+
+Önce  Sıralama aynı uygunluk maskesinde, birleştirilmiş dönem değerleriyle hesaplanır. Gözlenen hata farkı ile istatistiksel test kararı ayrı değerlendirilir.
+Sonra Ölçütler ortak saatler üzerinden dönem genelinde hesaplanır. Gözlenen hata farkı ile test kararı ayrı değerlendirilir.
+
+Önce  Metrik arşivi [kaynak numarası]
+Sonra Ölçüt kaynağı [kaynak numarası]
+
+Önce  Aynı saat için arşiv tahminleri
+Sonra Aynı saat için model tahminleri
+
+Önce  Seçili tarih deney dönemi dışında.
+Sonra Seçili tarih değerlendirme döneminin dışında.
+
+Önce  İlk modelin arşivinde önerilen başlangıç
+Sonra İlk model için önerilen başlangıç
+
+Önce  Ortak başlangıç ve hedef kontrol ediliyor
+Sonra Tahminler yükleniyor
+
+Önce  Bu başlangıç ve hedef için seçili modellerin ortak, geçerli arşiv tahmini bulunamadı.
+Sonra Seçilen modellerin bu saat için karşılaştırılabilir tahmini yok.
+
+Önce  Grafikteki model tarifleri
+Sonra Grafikteki modeller
+
+Önce  Hedef saatin arşiv sonuçları
+Sonra Hedef saatte tahmin ve ölçüm
+
+Önce  Seçili deney koşullarında iki ayrı model arşivi bulunmuyor.
+Sonra Bu seçimde karşılaştırılabilecek iki model yok.
+
+Model Karşılaştırmaları senaryo tablosu (scenario-summary.tsx)
+--------------------------------------------------------------
+Önce  · Tarihsel
+Sonra · Önceki referans
+
+Önce  · Kilitli
+Sonra · Seçilen
+
+Önce  2019–2022 Rolling doğrulama · Arşivdeki tüm eğitim pencereleri ve özellik setlerinde en düşük MAE.
+Sonra 2019–2022 model doğrulamasında tüm eğitim pencereleri ve özellik setleri arasındaki en düşük MAE.
+
+Önce  2023–2025 Kilitli M1 takibi · Arşivlenmiş model tarifleri arasında gözlenen en düşük MAE.
+Sonra 2023–2025 bağımsız testinde değerlendirilen model kurulumları arasındaki en düşük MAE.
+
+Önce  Kilitli seçimler takip başlamadan belirlendi.
+Sonra M1 modelleri bağımsız test sonuçları kullanılmadan seçildi.
+
+Önce  Önceden kilitlenen M1
+Sonra Önceden seçilen M1
+
+Önce  Kazanım ve kilitli model sütunlarını görmek için tabloyu yana kaydırın.
+Sonra Tüm sütunları görmek için tabloyu yana kaydırın.
+
+Model karşılaştırmalarında rol etiketleri (comparison-data.ts)
+--------------------------------------------------------------
+Önce  · Kilitli
+Sonra · Seçilen
+
+Önce  · Tarihsel
+Sonra · Önceki referans
+
+Meteoroloji ve güneş radyasyonu (SSR) (feature-effects.tsx)
+-----------------------------------------------------------
+Önce  Standart hava bilgileri eklenince tahmin hatası nasıl değişiyor?
+Sonra Standart hava bilgilerinin tahmin hatasına katkısı
+
+Önce  Net yüzey güneş radyasyonu standart meteorolojiye ne katıyor?
+Sonra Net yüzey güneş radyasyonunun (SSR) standart meteorolojiye ek katkısı
+
+Önce  M0 → M1 / M1 → M1+SSR
+Sonra Meteoroloji eklendiğinde hata / Güneş radyasyonu eklendiğinde hata
+
+Önce  Dokuz model ailesi. M0 kirleticinin geçmişini ve takvimi kullanır. M1 buna standart ERA5 hava bilgilerini birlikte ekler. Fark, bu girdi grubuyla eğitilmiş modellerin tahmin farkıdır. / SSR, yüzeye gelen ve yüzeyden yansıyan kısa dalga güneş enerjisi arasındaki farktır. Tez, saatlik net radyasyonun (W/m²) standart meteorolojiye ek bilgi sağlayıp sağlamadığını inceler.
+Sonra SSR özetinde «Model doğrulaması sonuçları». Girdi tanımları ve aile sayısı açılabilir kapsam bölümünde.
+
+Önce  Özellik setleri ve deney kapsamı
+Sonra Girdiler ve değerlendirme kapsamı. 2019–2022 model doğrulamasında dokuz model ailesi incelendi. SSR, yüzeye gelen ve yüzeyden yansıyan kısa dalga güneş radyasyonu arasındaki net farktır. Bu ek girdinin katkısı model doğrulamasında incelendi.
+
+Önce  Önceki altı aileli 216 karşılaştırma ayrı bir deneydir. Buradaki sonuçlar güncel dokuz aileli matrise aittir.
+Sonra Önceki altı model aileli çalışma 216 ayrı karşılaştırma içerir.
+
+Önce  Önceki 12 seçili tarifli SSR çalışması ayrı bir deneydir. Buradaki sonuçlar 2019–2022 Rolling matrisine aittir.
+Sonra Önceki SSR çalışması 12 seçili model kurulumu içerir ve ayrı değerlendirilir.
+
+Önce  Eşleştirilmiş sonuçlar yükleniyor
+Sonra Sonuçlar yükleniyor
+
+Önce  Eşleştirilmiş karşılaştırma
+Sonra Karşılaştırma
+
+Önce  Bu karşıtlık için genel arşiv özeti bulunamadı.
+Sonra Bu karşılaştırmanın özeti yok.
+
+Önce  Eşleştirilmiş deney ayrıntısı
+Sonra Seçilen modelin sonuçları
+
+Önce  Ortak örneklem denetleniyor
+Sonra Model sonuçları yükleniyor
+
+Önce  Bu seçim için ortak maske ve arşiv metrikleri eşleşmedi.
+Sonra Bu seçim için aynı saatlerde karşılaştırılabilir sonuç yok.
+
+Önce  Medyan göreli MAE kazancı · Pozitif değer hata azalmasıdır. Bir senaryoyu seçerek aynı koşulun ayrıntısına geçin.
+Sonra Pozitif değer MAE azalmasıdır. Ayrıntılar için kirletici ve ufku seçin.
+
+Önce  12 senaryonun sıfır merkezli medyan MAE kazancı grafiği
+Sonra 12 senaryoda medyan MAE değişimi
+
+Önce  Yeşil azalma, turuncu artış, gri nötr sonuç. Çubuklar gözlenen değişimi gösterir. İstatistiksel kararlar Holm tablolarında yer alır.
+Sonra Yeşil hata azalmasını, turuncu artışı, gri değişim olmadığını gösterir.
+
+Önce  Genişletilmiş sette hata azaldı.
+Sonra Ek girdilerle hata azaldı.
+
+Önce  Genişletilmiş sette hata arttı.
+Sonra Ek girdilerle hata arttı.
+
+Önce  Bootstrap, güven aralığı ve Holm sonuçları
+Sonra İstatistiksel testler ve güven aralıkları
+
+Eğitim Geçmişi (training-history.tsx)
+-------------------------------------
+Önce  Daha fazla geçmiş veri kullanmak her zaman daha başarılı tahmin sağlar mı?
+Sonra En düşük hatayı veren eğitim süresi senaryoya göre değişti.
+
+Önce  M1 · Aynı model ailesi, kirletici ve ufuk içinde
+Sonra Eğitim geçmişi karşılaştırmasının kapsamı ‘Yöntem ve kapsam’ altında.
+
+Önce  Pencere sayımları yükleniyor
+Sonra Sonuçlar yükleniyor
+
+Önce  Hayır. En düşük hata farklı eğitim pencerelerinde görüldü. Bu dağılım, arşivdeki eşleştirilmiş M1 deneylerini özetler.
+Sonra Sonuç sayfa girişinde özetlendi. M1 kapsamı yöntem ayrıntılarında.
+
+Önce  Kayıtlı pencere sayımı bulunamadı.
+Sonra Eğitim süresi özeti yok.
+
+Önce  —
+Sonra Yöntem ve kapsam. 2019–2022 model doğrulamasında M1 için eğitim süreleri aynı model ailesi, kirletici ve tahmin ufku içinde karşılaştırıldı.
+
+Önce  2019–2022 Rolling doğrulama · M1. Üç pencerenin ortak saatleri ve birleştirilmiş dört yıllık metrikleri kullanılır.
+Sonra Üç pencere için ölçütler 2019–2022’nin ortak saatleri üzerinden hesaplanır.
+
+Önce  Deneyler yükleniyor
+Sonra Sonuçlar yükleniyor
+
+Önce  Pencereler arasındaki bu kıyas için kayıtlı bir anlamlılık testi gösterilmiyor.
+Sonra Bu karşılaştırmanın anlamlılık testi gösterilmiyor. (Ölçüt ayrıntıları.)
+
+Önce  Metrikler, hata farkı ve kaynaklar
+Sonra Ölçütler, hata farkı ve kaynaklar
+
+Önce  Birleştirilmiş metrikler · MAE ve RMSE µg/m³, R² boyutsuz
+Sonra Dönem geneli · MAE ve RMSE µg/m³, R² boyutsuz
+
+Önce  Tüm geçmişe göre işaretli MAE farkı
+Sonra Tüm geçmişe göre MAE farkı
+
+Önce  Üç pencere için aynı değerlendirme örneklemi bulunamadı.
+Sonra Üç eğitim penceresini karşılaştırmak için ortak sonuç yok.
+
+Önce  M1 · İlk üç sütun dokuz aile içindeki birincilik sayılarıdır. Son sütun seçili aileyi gösterir.
+Sonra M1 için her sürenin kaç ailede en düşük MAE’yi verdiği ve seçilen ailenin en iyi süresi.
+
+Performans Analizleri (performance-analysis.tsx)
+------------------------------------------------
+Önce  Kilitli model / Tarihsel model
+Sonra Seçilen model / Önceki referans
+
+Önce  Arşiv tahminlerinin hata profili ve ortak hedef saatleri.
+Sonra Hatanın zamana ve tahmin ufkuna göre değişimi
+
+Önce  Deney dönemi
+Sonra Değerlendirme
+
+Önce  2019–2022 · Rolling doğrulama
+Sonra Model doğrulaması
+
+Önce  2023–2025 · Kilitli M1 takibi
+Sonra Bağımsız test
+
+Önce  Tarif bulunamadı
+Sonra Eğitim penceresi yok
+
+Önce  —
+Sonra Seçilen değerlendirmenin dönemi ve kapsamı Gelişmiş ayarlar’da gösterilir.
+
+Önce  Grafik üzerindeki zaman gruplama açıklaması
+Sonra «Ölçütler, örneklem ve kaynaklar» bölümüne taşındı.
+
+Önce  Arşiv metrikleri yükleniyor
+Sonra Ölçütler yükleniyor
+
+Önce  Seçili dönem, kirletici ve ufukta bu arşiv tarifi bulunamadı.
+Sonra Bu seçim için model sonucu yok.
+
+Önce  Kilitli modeli kullan
+Sonra Seçilen modeli kullan
+
+Önce  Bu tarif için en az iki ufukta ortak, uygun hedef saati bulunamadı.
+Sonra Ufukları karşılaştırmak için yeterli ortak saat yok.
+
+Önce  Bu ölçüt için geçerli arşiv değeri yok.
+Sonra Bu ölçüt için değer yok.
+
+Önce  Ortak hedef örneklemi
+Sonra Karşılaştırılan ortak saat sayısı
+
+Önce  Arşivdeki toplam uygun saat sayıları ufka göre değişebilir.
+Sonra Kullanılabilir saat sayısı ufka göre değişebilir. (Ölçüt ayrıntıları.)
+
+Önce  Bu gruplar arası fark için anlamlılık testi sunulmuyor.
+Sonra Gözlenen grup farkları için anlamlılık testi sunulmuyor. (Ölçüt ayrıntıları.)
+
+Önce  Metrikler, örneklem ve kaynaklar
+Sonra Ölçütler, örneklem ve kaynaklar
+
+Performans tablosu (analysis-fields.tsx)
+----------------------------------------
+Önce  Arşivdeki n
+Sonra Kullanılabilir saat
+
+Açıklanabilir Yapay Zekâ (explainability.tsx)
+---------------------------------------------
+Önce  Kilitli M1 modellerinin açıklamaları
+Sonra Tahminde öne çıkan girdiler
+
+Önce  Kullanılabilir model
+Sonra Model
+
+Önce  Açıklanmış tarifler yükleniyor
+Sonra Model açıklamaları yükleniyor
+
+Önce  Bu kirletici ve ufuk için açıklanabilirlik arşiv kaydı yok.
+Sonra Bu kirletici ve ufuk için açıklama yok.
+
+Önce  [Açıklama yöntemi] · [n] açıklama saati
+Sonra [n] tahmin saati. Yöntemin adı açılabilir ayrıntılarda.
+
+Önce  Özellik atıfları yükleniyor
+Sonra Girdi katkıları yükleniyor
+
+Önce  Bu tarif için eşleşen genel açıklama bulunamadı.
+Sonra Bu model için genel açıklama yok.
+
+Önce  Blok permütasyonu yükleniyor
+Sonra Özellik gruplarının sonuçları yükleniyor
+
+Önce  Sekans katkıları yükleniyor
+Sonra Zamana göre katkılar yükleniyor
+
+Önce  Geçmiş dizi girdisi
+Sonra Zaman dizisi girdisi
+
+Önce  Seçili modelde en yüksek 10 ortalama mutlak atıf (µg/m³)
+Sonra Ortalama mutlak katkısı en yüksek 10 girdi (µg/m³)
+
+Önce  Bu tarifte üç ortak grubun permütasyon kaydı eşleşmedi.
+Sonra Bu modelde üç girdi grubunun ortak sonucu yok.
+
+Önce  [n] ortak UTC başlangıç saati · [tekrar] tekrar
+Sonra Örneklem ve tekrar sayısı karıştırma testi ayrıntılarına alındı.
+
+Önce  kirletici geçmişi bloğu karıştırıldığında
+Sonra geçmiş kirletici ölçümleri karıştırıldığında
+
+Önce  Grup karıştırıldıktan sonra MAE değişimi (µg/m³)
+Sonra Girdi grubu karıştırıldığında MAE değişimi (µg/m³)
+
+Önce  Başlangıç MAE’si [değer]. Her grup 24 saatlik bloklar halinde ayrı karıştırılır. Yüzde değişimin paydası karıştırma öncesindeki MAE’dir. Grupların değişimleri birbirine eklenemez.
+Sonra Karıştırma testi nasıl yapıldı? [n] ortak UTC başlangıç saati · [tekrar] tekrar. Başlangıç MAE’si [değer]. Her grup 24 saatlik bloklarla ayrı karıştırılır. Yüzde fark karıştırma öncesindeki MAE’ye göredir. Grup farkları ayrı yorumlanır.
+
+Önce  Bu tarifte sekans Integrated Gradients kaydı yok. Zamansal katkı LSTM ve GRU tariflerinde bulunur.
+Sonra Saatlere göre girdi katkısı LSTM ve GRU modellerinde gösterilir.
+
+Önce  Bu tarifin gerçek dizi adımları ve dönem özeti eşleşmedi.
+Sonra Bu model için saatlere göre katkı sonucu yok.
+
+Önce  Integrated Gradients · [geçmiş saat sayısı] kayıtlı saat adımı · [tahmin saati sayısı] açıklama saati
+Sonra [geçmiş saat sayısı] geçmiş saat · [tahmin saati sayısı] tahmin saati
+
+Önce  Saat adımının mutlak dizi atfındaki payı (%)
+Sonra Her geçmiş saatin toplam mutlak katkıdaki payı (%)
+
+Önce  Mutlak IG payı
+Sonra Mutlak katkı payı
+
+Önce  Başlangıç saati t ile biter. Son 6 saat bu tarifin dizi atfının
+Sonra Tahmin başlangıcına kadarki son 6 saat, bu modelin zaman dizisi katkısının
+
+Önce  Dört LSTM/GRU tarifinde
+Sonra Dört LSTM/GRU modelinde
+
+Önce  Pay, sekans kanal ve zaman koordinatlarındaki ortalama mutlak IG toplamından hesaplanır.
+Sonra Pay, Integrated Gradients ile hesaplanan mutlak atıfların dizi kanalları ve saatler boyunca toplamına dayanır.
+
+Önce  Ufuklar için eşleşen blok permütasyonu özetleri bulunamadı.
+Sonra Ufuklar için karşılaştırılabilir sonuç yok.
+
+Önce  Meteoroloji bloğu · [ortak saat sayısı] ortak UTC saati
+Sonra Meteoroloji girdileri · [ortak saat sayısı] ortak UTC saati
+
+Önce  1 saatten 24 saate meteoroloji bloğunun göreli etkisi PM₂.₅ ve PM₁₀’da arttı, NO₂ ve O₃’te azaldı.
+Sonra Meteoroloji karıştırıldığında görülen göreli hata artışı, 24 saatlik tahminde 1 saate göre PM₂.₅ ve PM₁₀’da daha yüksek, NO₂ ve O₃’te daha düşüktü.
+
+Önce  Arşivdeki yerel tahmin açıklamaları
+Sonra Tek tahminin açıklaması
+
+Önce  Yerel atıf, seçili UTC başlangıcındaki tahminin kendi referansına göre değişimini gösterir.
+Sonra Girdilerin seçilen tahmini referans değere göre ne kadar artırdığı veya azalttığı gösterilir.
+
+Önce  Arşiv açıklama saati
+Sonra Açıklanacak tahmin saati
+
+Önce  Yerel açıklama yükleniyor
+Sonra Tahmin açıklaması yükleniyor
+
+Önce  En büyük işaretli katkılar
+Sonra Tahmini en çok değiştiren girdiler
+
+Önce  Bu seçim için eşleşen yerel açıklama kaydı bulunamadı.
+Sonra Bu saat için tahmin açıklaması yok.
+
+Bilimsel Sonuçlar (scientific-results.tsx)
+------------------------------------------
+Önce  Deney dönemleri ve kaynak kayıtları
+Sonra Değerlendirme kapsamı ve kaynaklar
+
+Önce  2019–2022 Rolling doğrulama · 2023–2025 kilitli M1 takibi.
+Sonra 2019–2022 model doğrulaması, model ve girdi karşılaştırmalarını içerir. 2023–2025 bağımsız testinde önceden seçilen M1 modelleri değerlendirilir. 3.888 deney kombinasyonu model ailesi, kirletici, tahmin ufku, eğitim penceresi, dış doğrulama katı ve özellik setini sayar.
+
+Önce  Araştırmanın hikâyesi · Madrid Casa de Campo
+Sonra Casa de Campo · Madrid
+
+Önce  Hava kalitesi tahmininde hangi bilgilerin işe yaradığını, hangi koşullarda ve ne ölçüde değiştiğini ortak bir zaman çizelgesi üzerinde inceledik.
+Sonra Hava kalitesi tahmininde model, eğitim geçmişi ve girdi seçiminin hata üzerindeki etkileri.
+
+Önce  Araştırmanın amacı
+Sonra Kaldırıldı.
+
+Önce  Madrid’deki Casa de Campo istasyonunda NO₂, O₃, PM₁₀ ve PM₂.₅ derişimlerinin 1, 6 ve 24 saatlik tahmini incelendi. Odak, kirletici geçmişine standart meteorolojinin ve ayrıca net yüzey güneş radyasyonunun (SSR) eklenmesinin ölçülen hata üzerindeki katkısıdır.
+Sonra Dört kirletici için 1, 6 ve 24 saatlik tahminlerde geçmiş ölçümlere standart meteoroloji ve net yüzey güneş radyasyonu (SSR) eklemenin katkısı incelendi.
+
+Önce  Araştırmanın kapsamı
+Sonra Kaldırıldı.
+
+Önce  Tek bir istasyon, uzun bir saatlik kayıt
+Sonra Veri ve model kapsamı
+
+Önce  Gözlemsel kaynak dönemi · UTC
+Sonra Saatlik ölçümler (UTC)
+
+Önce  Ortak karşılaştırma protokolü
+Sonra Kaldırıldı.
+
+Önce  Rolling deney hücresi
+Sonra Deney kombinasyonu
+
+Önce  Hücre sayısı, tekil eğitilmiş model sayısı değildir.
+Sonra Kaldırıldı.
+
+Önce  Arşiv tahmini
+Sonra Doğrulama tahmini
+
+Önce  Rolling tahmin kaydı
+Sonra tahmin kaydı
+
+Önce  3.888 hücre; aile, kirletici, ufuk, eğitim penceresi, dış kat ve girdi kolu birleşimlerini sayar. Bu değer benzersiz model dosyası sayısı olarak yorumlanmamalıdır.
+Sonra Deney kombinasyonunun tanımı kaynaklar bölümüne taşındı.
+
+Önce  Temel sorular ve kısa cevaplar
+Sonra Kaldırıldı.
+
+Önce  Sonuçlar tek bir kazanan göstermiyor
+Sonra En düşük hata senaryoya göre değişti
+
+Önce  Her bulgu kendi protokolü ve örneklemi içinde okunmalı.
+Sonra Kaldırıldı.
+
+Önce  Doğrulama matrisindeki en düşük MAE, kirletici ve ufka göre değişti;
+Sonra Model doğrulamasında en düşük MAE, kirletici ve ufka göre değişti.
+
+Önce  aile en az bir senaryoda birinci oldu. Bu sıralama yalnız eşleşen değerlendirme saatlerindeki gözlenen hatayı özetler.
+Sonra model ailesi en az bir senaryoda en düşük MAE’yi verdi.
+
+Önce  Rolling kazananları yükleniyor
+Sonra Model sonuçları yükleniyor
+
+Önce  2019–2022 Rolling doğrulama · Aynı değerlendirme protokolündeki sonuçlar.
+Sonra 2019–2022 model doğrulaması · Sonuçlar ortak saatlere dayanır.
+
+Önce  Hayır. M1 içindeki 108 aile–kirletici–ufuk pencere karşılaştırmasında 5 yıl
+Sonra M1 ile yapılan 108 karşılaştırmada 5 yıl
+
+Önce  Sonuç, her senaryoda daha uzun pencerenin üstün olduğunu göstermiyor.
+Sonra Kaldırıldı. Cümlede üç sürenin birincilik sayıları yer alıyor.
+
+Önce  Meteoroloji ve farklı özellik setleri tahmin performansına ne kattı?
+Sonra Standart meteoroloji tahmin hatasını azalttı mı?
+
+Önce  Kirletici geçmişi ve takvime standart ERA5 meteorolojisi eklenen M0→M1 karşılaştırmasında
+Sonra Standart meteoroloji eklendiğinde
+
+Önce  eşleşmede MAE düştü; medyan göreli azalma
+Sonra karşılaştırmada MAE düştü. Medyan azalma
+
+Önce  Sekiz meteoroloji sütunu birlikte değiştiği için bu sonuç tek bir değişkenin etkisini ayırmaz.
+Sonra Meteoroloji karşılaştırmasının kapsamı. 2019–2022 model doğrulamasında M0 ile M1 karşılaştırıldı. Sekiz ERA5 meteoroloji girdisi birlikte eklendiği için bulgu girdi grubuna aittir.
+
+Önce  Güneş radyasyonu eklendiğinde genel medyan MAE azalması
+Sonra Model doğrulamasında güneş radyasyonu eklendiğinde genel medyan MAE azalması
+
+Önce  Doğrulamadaki iyileşmeler bağımsız takipte korundu mu?
+Sonra Seçilen modellerin hata azalması bağımsız testte sürdü mü?
+
+Önce  Yedi yeni tarifin altısında ortalama mutlak hata azalması takipte de sürdü. O₃’ün 24 saatlik tahmininde GRU, tarihsel XGBoost’a göre daha yüksek hata verdi.
+Sonra Yedi yeni model kurulumunun altısında MAE azalması bağımsız testte de sürdü. O₃’ün 24 saatlik tahmininde GRU’nun hatası, önceki referans XGBoost’tan daha yüksekti.
+
+Önce  [model sayısı / toplam] kilitli modelde
+Sonra [model sayısı / toplam] modelde
+
+Önce  Açıklama arşivinde
+Sonra İncelenen modellerde
+
+Önce  En büyük blok-permütasyon MAE artışı kirletici geçmişi karıştırıldığında görüldü. Bu, seçili modellerin girdi duyarlılığıdır; fiziksel nedensellik kanıtı değildir. İlişkili gecikmeler ve meteorolojik değişkenler atıfları paylaşabilir.
+Sonra En büyük MAE artışı geçmiş kirletici ölçümleri karıştırıldığında görüldü. Model duyarlılığı, ilişkili girdiler ve yöntemin sınırı açılabilir ayrıntılarda.
+
+Önce  Araştırmanın özgün katkıları
+Sonra Kaldırıldı.
+
+Önce  Yeni algoritma iddiası değil, eşleştirilmiş kanıt
+Sonra Araştırmanın katkıları
+
+Önce  tek bir zaman sözleşmesi ve korunmuş boşluklarla incelendi.
+Sonra saatlik düzende incelendi. Eksik kayıt saatleri korundu.
+
+Önce  Marjinal meteoroloji katkısını ayırma.
+Sonra Ek girdilerin katkısını ayırma.
+
+Önce  farklı karşıtlıklar olarak raporlandı; olumsuz ve olumlu yönler korundu.
+Sonra ayrı karşılaştırıldı. Hatanın arttığı ve azaldığı durumlar raporlandı.
+
+Önce  Kilitli dönem dışı takip.
+Sonra Bağımsız test.
+
+Önce  M1 adaylarının önceki doğrulama kararları, sonraki dönem sonuçları seçimden ayrı tutularak incelendi.
+Sonra M1 modelleri doğrulamada seçildi. Sonraki dönemin sonuçları ayrı değerlendirildi.
+
+Önce  Bu demo tarihsel arşiv ve doğrulanmış sonuçları inceler; gerçek zamanlı operasyonel hava kalitesi tahmin sistemi değildir.
+Sonra Demo geçmiş ölçümleri ve kayıtlı tahminleri gösterir.
+
+Önce  Ortak uygunluk maskeleri eksik hedef ve girdileri dışarıda bırakır; sonuçlar başka istasyon, bölge, yeni yıl veya eksik saatlere otomatik olarak genellenemez.
+Sonra Karşılaştırmalar, girdi ve hedef ölçümlerinin ortak olduğu saatlerle sınırlıdır. Sonuçlar bu istasyon ve incelenen dönemler için geçerlidir.
+
+Önce  Retrospektif ERA5 girdileri ve operasyonel erişim
+Sonra ERA5 verilerinin erişim zamanı
+
+Önce  Model tarifleri ve seçim dönemi
+Sonra Model seçiminin kapsamı
+
+Önce  3.888 deney kombinasyonu model ailesi, kirletici, tahmin ufku, eğitim penceresi, dış doğrulama katı ve özellik setini sayar.
+Sonra 3.888 deney kombinasyonu model ailesi, kirletici, tahmin ufku, eğitim penceresi, dış doğrulama katı ve özellik setinin birleşimlerini sayar. Model dosyası sayısı ayrıdır.
+
+Önce  tarihsel tez çalışmasında daha önce incelendi; yeni ve tamamen kör dönem olarak adlandırılmaz.
+Sonra tezin önceki sürümünde de incelendi. Bağımsızlık, bu çalışmadaki eğitim ve model seçimiyle ilgilidir.
+
+Önce  Ortak n
+Sonra Ortak saat
+
+Bağımsız Test (independent-test.tsx)
+------------------------------------
+Önce  Bulgular
+Sonra Kaldırıldı.
+
+Önce  Bu takip, model tariflerinin doğrulama sonrasındaki dönemde nasıl davrandığını ölçer.
+Sonra Önceden seçilen modellerin hataları önceki referanslarla karşılaştırıldı.
+
+Önce  Model ve eğitim penceresi 2019–2022 doğrulama sonuçlarıyla seçilip, takip puanlamasından önce kilitlendi. 2023–2025 sonuçları bu seçimde, ayarlamada veya eğitimde kullanılmadı. Dönem tarihsel tez çalışmasında daha önce incelendiğinden, burada “tamamen daha önce görülmemiş kör test” değil, kilitli dönem dışı takip olarak sunulur.
+Sonra M1 modelleri ve eğitim pencereleri 2019–2022 doğrulamasına göre önceden belirlendi. 2023–2025 sonuçları model seçimine, ayarlamaya veya eğitime katılmadı. Tezin önceki sürümünde de incelenmiş olan bu dönem, eğitim ve model seçiminden bağımsız değerlendirildi.
+
+Önce  Takip senaryosu
+Sonra Kirletici ve tahmin ufku
+
+Önce  Negatif ΔMAE, kilitli modelde daha düşük gözlenen hata demektir. Düşük gözlenen hata tek başına istatistiksel üstünlük değildir.
+Sonra Negatif MAE farkı, seçilen modelin gözlenen hatasının daha düşük olduğunu gösterir. İstatistiksel destek ayrıca verilir.
+
+Önce  Takip sonuçları yükleniyor
+Sonra Test sonuçları yükleniyor
+
+Önce  On iki bağımsız takip senaryosunun sonuç tablosu
+Sonra 12 bağımsız test senaryosunun sonuçları
+
+Önce  Ortak örneklem MAE/RMSE (µg/m³) · 2023–2025 · n her iki rolle eşleşir
+Sonra 2023–2025 · MAE ve RMSE (µg/m³) · n iki modelin ortak saat sayısı
+
+Önce  Kilitli model / tarihsel referans
+Sonra Seçilen model / önceki referans
+
+Önce  MAE · kilitli / referans
+Sonra MAE · model / referans
+
+Önce  RMSE · kilitli / referans
+Sonra RMSE · model / referans
+
+Önce  Düşük gözlenen MAE · n (iki rol)
+Sonra Düşük gözlenen MAE · n
+
+Önce  Kilitli
+Sonra Seçilen model
+
+Önce  Tarihsel yöntem
+Sonra Önceki referans yöntem
+
+Önce  % / tarihsel MAE
+Sonra % / referans MAE
+
+Önce  · betimsel
+Sonra Gözlenen değer olduğu sütun başlığında belirtiliyor.
+
+Önce  “İki rol arasında düşük MAE”, yalnızca tabloda gösterilen kilitli aday ile onun tarihsel karşılaştırıcısını betimler; takip döneminde yeniden model seçimi veya tüm model havuzunun sıralaması değildir.
+Sonra Düşük MAE sütunu tablodaki iki model veya yöntemi karşılaştırır. Model seçimi daha önce yapılmıştır.
+
+Önce  Senaryo incelemesi
+Sonra Kaldırıldı. Kirletici ve ufuk başlıkta.
+
+Önce  Tarihsel:
+Sonra Referans:
+
+Önce  Kilitli model MAE
+Sonra Seçilen modelin MAE’si
+
+Önce  Tarihsel referans MAE
+Sonra Referansın MAE’si
+
+Önce  ΔMAE · model − referans
+Sonra MAE farkı · model − referans
+
+Önce  tarihsel MAE’ye göre
+Sonra referans MAE’sine göre
+
+Önce  Ortak değerlendirme
+Sonra Karşılaştırılan saatler
+
+Önce  MAE, RMSE veya ortak maske arşiv kayıtları arasında eşleşmedi; teknik ayrıntı gizlendi.
+Sonra Bu seçim için aynı saatlerde karşılaştırılabilir ölçütler bulunamadı.
+
+Önce  Yıllık ve RMSE sonuçları yükleniyor
+Sonra Yıllık sonuçlar yükleniyor
+
+Önce  Yıllık performans · UTC başlangıç yılı · MAE ve RMSE µg/m³
+Sonra Yıllık performans · Tahmin başlangıcına göre (UTC) · MAE ve RMSE µg/m³
+
+Önce  Kilitli MAE / RMSE
+Sonra Modelin MAE / RMSE’si
+
+Önce  Tarihsel MAE / RMSE
+Sonra Referansın MAE / RMSE’si
+
+Önce  İki kol aynı origin–hedef eşleşmelerinde karşılaştırılır. ΔMAE = kilitli model − tarihsel referans;
+Sonra Model ve referans aynı başlangıç ve hedef saatlerinde karşılaştırılır. ΔMAE, seçilen model ile önceki referansın MAE farkıdır.
+
+Önce  negatif değer gözlenen hata azalmasıdır.
+Sonra Negatif değer gözlenen hata azalmasıdır.
+
+Önce  Kilitli model RMSE:
+Sonra Seçilen modelin RMSE’si
+
+Önce  tarihsel referans RMSE:
+Sonra referansın RMSE’si
+
+Önce  İki kayıt aynı MAE verdi.
+Sonra Model ve referans aynı MAE’yi verdi.
+
+Önce  Kilitli model bu iki karşılaştırma rolünde daha düşük MAE verdi.
+Sonra Seçilen modelin MAE’si daha düşük.
+
+Önce  Tarihsel referans bu iki karşılaştırma rolünde daha düşük MAE verdi.
+Sonra Referansın MAE’si daha düşük.
+
+Önce  En az bir istatistiksel test hata azalmasını destekledi.
+Sonra Seçilen modelde hata azalması en az bir istatistiksel testte desteklendi.
+
+Önce  İstatistiksel testler aday lehine hata azalmasını desteklemedi.
+Sonra Testler seçilen modelde hata azalmasını desteklemedi.
+
+Önce  n iki modelin ortak saat sayısı
+Sonra n ortak saat sayısı
+
+Önce  Model ve referans aynı başlangıç ve hedef saatlerinde karşılaştırılır. ΔMAE, seçilen model ile önceki referansın MAE farkıdır. Negatif değer gözlenen hata azalmasıdır.
+Sonra Model ve referans aynı başlangıç ve hedef saatlerinde karşılaştırılır. ΔMAE, seçilen modelin MAE’sinden referansın MAE’si çıkarılarak bulunur. Negatif değer gözlenen hata azalmasıdır.
+
+Otomatik sunum (presentation.tsx)
+---------------------------------
+Önce  Tarihsel hava kalitesi tahmini
+Sonra Örnek hava kalitesi tahmini
+
+Önce  Saatlik arşiv tahminleri
+Sonra Saatlik tahminler
+
+Önce  Araştırma kapsamı yerel katalogdan yükleniyor.
+Sonra Araştırma kapsamı yükleniyor.
+
+Önce  Seçilmiş tarihsel vaka · NO₂ · 6 saat · XGBoost. Model tahmini, gerçekleşen ölçüm ve referanslar birlikte gösterilir.
+Sonra NO₂ · 6 saat · XGBoost tahmini, ölçüm ve referanslar.
+
+Önce  Saatlik tahminler, hedef saatteki ölçümler ve referanslarla karşılaştırılır.
+Sonra Saatlik tahminler hedefteki ölçüm ve referanslarla karşılaştırılır.
+
+Önce  Uzun geçmiş her zaman daha iyi değildir.
+Sonra En iyi eğitim süresi senaryoya göre değişti.
+
+Önce  Sekiz meteoroloji girdisi birlikte eklenir:
+Sonra Standart meteoroloji eklendiğinde
+
+Önce  eşleşmede MAE düştü; medyan azalma
+Sonra karşılaştırmada MAE düştü. Medyan azalma
+
+Önce  Bu tekil nedensel etki değildir.
+Sonra Kaldırıldı.
+
+Önce  Meteoroloji bulguları kaynak veriden yükleniyor.
+Sonra Meteoroloji sonuçları yükleniyor.
+
+Önce  Güneş radyasyonuyla medyan MAE azalması
+Sonra Model doğrulamasında güneş radyasyonuyla medyan MAE azalması
+
+Önce  eşleşmede hata düştü.
+Sonra karşılaştırmada hata düştü.
+
+Önce  Güneş radyasyonu bulguları kaynak veriden yükleniyor.
+Sonra Güneş radyasyonu sonuçları yükleniyor.
+
+Önce  en büyük blok permütasyonu MAE artışı kirletici geçmişinde görüldü. Açıklama, nedensellik değil model duyarlılığıdır.
+Sonra en büyük MAE artışı geçmiş kirletici ölçümleri karıştırıldığında görüldü.
+
+Önce  Gerçek açıklanabilirlik grafiği ve blok permütasyonu yükleniyor.
+Sonra Model açıklamaları yükleniyor.
+
+Önce  yeni tarifte hata azalması sürdü.
+Sonra yeni model kurulumunda hata azalması bağımsız testte sürdü.
+
+Önce  senaryo iki testte de desteklendi.
+Sonra senaryoda hata azalması her iki istatistiksel testte desteklendi.
+
+Önce  Bağımsız takip bulguları kaynak veriden yükleniyor.
+Sonra Bağımsız test sonuçları yükleniyor.
+
+Önce  Uzun dönemli karşılaştırma, eğitim geçmişi, özellik katkıları, bağımsız takip ve açıklanabilirlik tek araştırma protokolünde incelendi.
+Sonra En düşük hata model, kirletici, tahmin ufku ve eğitim geçmişine göre değişti.
+
+Genel veri mesajları (archive.ts)
+---------------------------------
+Önce  Bu seçim için arşiv kaydı bulunamadı.
+Sonra Bu seçim için kayıt yok.
+
+Önce  Arşiv yanıt vermedi.
+Sonra Veriler yüklenemedi.
+
+Önce  Arşive bağlanılamadı.
+Sonra Verilere ulaşılamadı.
+
+Önce  Arşiv verisi yüklenemedi.
+Sonra Veriler yüklenemedi.

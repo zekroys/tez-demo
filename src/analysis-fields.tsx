@@ -46,7 +46,7 @@ export function MetricsTable({ rows, caption, showAvailable }: {
     <table className="comparison-table analysis-table">
       <caption>{caption}</caption>
       <thead><tr><th>Grup</th><th>MAE</th><th>RMSE</th><th>R²</th>
-        {rows.some((row) => row.bias !== undefined) && <th>Ort. hata</th>}<th>n</th>{showAvailable && <th>Arşivdeki n</th>}</tr></thead>
+        {rows.some((row) => row.bias !== undefined) && <th>Ort. hata</th>}<th>n</th>{showAvailable && <th>Kullanılabilir saat</th>}</tr></thead>
       <tbody>{rows.map((row) => <tr key={row.label}>
         <th scope="row">{row.label}</th><td>{metricValue(row.mae, "mae")}</td><td>{metricValue(row.rmse, "rmse")}</td>
         <td>{metricValue(row.r2, "r2")}</td>

@@ -112,7 +112,7 @@ export function ComparisonPlot({ history, origin, target, entries, theme, unit }
     }, { notMerge: true });
   }, [history, origin, target, entries, theme, unit]);
   return <div ref={element} className="comparison-plot" role="img"
-    aria-label={`Ortak hedef ${timeLabel(target)} UTC. Gerçek ölçümler ve seçilen modellerin arşiv tahminleri.`} />;
+    aria-label={`${timeLabel(target)} UTC hedefi için ölçüm ve model tahminleri.`} />;
 }
 
 export function Sparkline({ values, theme, selected }: {
@@ -323,8 +323,8 @@ export function ForecastChart({ points, history, pollutant, focus, mode, theme, 
     <div className="chart-stage">
       <div ref={element} className="forecast-chart" role="img"
         aria-label={mode === "single"
-          ? `Hedef UTC grafiği, başlangıç saatinde biten 24 saatlik ölçümler ve ${timeLabel(targetTime)} saatindeki tek arşiv tahmini.`
-          : `Hedef UTC saatlerine göre gözlem, arşiv tahmini ve referans grafiği. ${shortDate(minimum)} – ${shortDate(maximum)}.`} />
+          ? `Hedef UTC grafiği, başlangıç saatinde biten 24 saatlik ölçümler ve ${timeLabel(targetTime)} saatindeki kayıtlı tahmin.`
+          : `Hedef UTC saatlerine göre ölçüm, kayıtlı tahmin ve referanslar. ${shortDate(minimum)} – ${shortDate(maximum)}.`} />
       {mode === "single" && zoom === 100 && width >= 580 && ([["Başlangıç", originTime], ["Hedef", targetTime]] as const)
         .map(([label, time], index) => {
           const left = 50 + (width - 66) * (time - minimum) / (maximum - minimum);

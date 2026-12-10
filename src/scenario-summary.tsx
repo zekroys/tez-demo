@@ -40,8 +40,8 @@ export function ScenarioSummary({ protocol }: { protocol: Evaluation }) {
       family: rolling ? (sourceMatches ? win.model_family : undefined) : useHistorical ? comparison.historical_family : comparison?.selected_family,
       window: rolling ? win?.training_window : useHistorical ? comparison.historical_window : comparison?.selected_window,
       feature: rolling ? win?.scenario : "M1",
-      role: rolling ? "" : useHistorical ? " · Tarihsel" : comparison?.selected_mae === comparison?.historical_reference_mae
-        ? " · Eşit MAE" : " · Kilitli",
+      role: rolling ? "" : useHistorical ? " · Önceki referans" : comparison?.selected_mae === comparison?.historical_reference_mae
+        ? " · Eşit MAE" : " · Seçilen",
       mae: rolling ? (sourceMatches ? win.mae : undefined) : useHistorical ? comparison.historical_reference_mae : comparison?.selected_mae,
       reference: rolling ? (sourceMatches ? reference?.mae : undefined) : comparison?.persistence_mae,
     };
@@ -50,13 +50,13 @@ export function ScenarioSummary({ protocol }: { protocol: Evaluation }) {
   return <section className="panel comparison-section" aria-labelledby="summary-title">
     <div className="comparison-heading"><h2 id="summary-title">12 senaryoda başarı özeti</h2></div>
     <details className="metric-details"><summary>Senaryo tablosunu incele</summary>
-    <p className="summary-context">{rolling ? "2019–2022 Rolling doğrulama · Arşivdeki tüm eğitim pencereleri ve özellik setlerinde en düşük MAE."
-      : "2023–2025 Kilitli M1 takibi · Arşivlenmiş model tarifleri arasında gözlenen en düşük MAE."} Kilitli seçimler takip başlamadan belirlendi.</p>
+    <p className="summary-context">{rolling ? "2019–2022 model doğrulamasında tüm eğitim pencereleri ve özellik setleri arasındaki en düşük MAE."
+      : "2023–2025 bağımsız testinde değerlendirilen model kurulumları arasındaki en düşük MAE."} M1 modelleri bağımsız test sonuçları kullanılmadan seçildi.</p>
     {error ? <ErrorMessage error={error} retry={retry} /> : pending ? <Loading>Senaryo özeti yükleniyor</Loading> :
-      <><p className="scenario-scroll-hint">Kazanım ve kilitli model sütunlarını görmek için tabloyu yana kaydırın.</p>
+      <><p className="scenario-scroll-hint">Tüm sütunları görmek için tabloyu yana kaydırın.</p>
       <div className="comparison-table-wrap" tabIndex={0} role="region" aria-label="On iki senaryo tablosu"><table className="comparison-table scenario-table">
         <thead><tr><th>Kirletici</th><th>Ufuk</th><th>En düşük gözlenen MAE</th><th>MAE (µg/m³)</th>
-          <th>Persistence’a göre kazanım</th><th>Önceden kilitlenen M1</th></tr></thead>
+          <th>Persistence’a göre kazanım</th><th>Önceden seçilen M1</th></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.pollutant + row.horizon}>
           <th scope="row">{POLLUTANTS[row.pollutant]}</th><td>{row.horizon} sa</td>
           <td>{row.family ? <>{MODELS[row.family]}{row.role}<small>{WINDOWS[row.window ?? ""]} · {row.feature}</small></> : "—"}</td>

@@ -9,6 +9,18 @@ export const POLLUTANTS = { no2: "NO₂", o3: "O₃", pm10: "PM₁₀", pm25: "P
 export type Pollutant = keyof typeof POLLUTANTS;
 export type Horizon = 1 | 6 | 24;
 export type Evaluation = typeof FOLLOWUP | typeof ROLLING | typeof POSTHOC;
+export const EVALUATION_LABELS: Record<Evaluation, string> = {
+  [ROLLING]: "Model doğrulaması",
+  [FOLLOWUP]: "Bağımsız test",
+  [POSTHOC]: "Keşifsel karşılaştırma",
+};
+
+export const EVALUATION_METHODS: Record<Evaluation, string> = {
+  [ROLLING]: "2019–2022’de yıllar sırayla değerlendirme için ayrıldı. Modeller aynı saatlerde karşılaştırıldı.",
+  [FOLLOWUP]: "2019–2022 doğrulamasında seçilen M1 modelleri ve önceki referanslar 2023–2025’te karşılaştırıldı. Bu dönem eğitim ve model seçimine katılmadı.",
+  [POSTHOC]: "Dokuz model ailesi, 2019–2022’de seçilen kendi M1 eğitim penceresiyle 2023–2025’in ortak saatlerinde karşılaştırıldı. Bu karşılaştırma sonradan yapıldı.",
+};
+
 export type Theme = "light" | "dark";
 
 const cacheLimit = 120;
@@ -206,8 +218,8 @@ export function useArchive<T>(path: string | null) {
       try {
         const response = await fetch(requestPath, { signal: control.signal });
         if (!response.ok) throw new Error(response.status === 404
-          ? "Bu seçim için arşiv kaydı bulunamadı."
-          : "Arşiv yanıt vermedi.");
+          ? "Bu seçim için kayıt yok."
+          : "Veriler yüklenemedi.");
         const data: T = await response.json();
         if (!control.signal.aborted) {
           remember(archiveResponseCache, requestPath, data);
@@ -216,8 +228,8 @@ export function useArchive<T>(path: string | null) {
       } catch (error) {
         if (!control.signal.aborted) {
           setResult({ key, error: error instanceof TypeError
-            ? "Arşive bağlanılamadı."
-            : "Arşiv verisi yüklenemedi." });
+            ? "Verilere ulaşılamadı."
+            : "Veriler yüklenemedi." });
         }
       }
     }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { archiveHour, count, dayLabel, decimal, endpoint, FOLLOWUP, HOUR, hourLabel, iso, MODELS, POLLUTANTS, POSTHOC,
+import { archiveHour, count, dayLabel, decimal, endpoint, EVALUATION_LABELS, EVALUATION_METHODS, FOLLOWUP, HOUR, hourLabel, iso, MODELS, POLLUTANTS, POSTHOC,
   ROLLING, timeLabel, useArchive, useArchiveBatch, WINDOWS,
   type ArchiveForecast, type Evaluation, type Experiment, type ExperimentList, type Horizon,
   type Observation, type Observations, type Pollutant } from "./archive";
@@ -112,19 +112,19 @@ export function ModelComparisons({ theme, posthocAvailable }: { theme: Theme; po
       <details className="advanced-settings comparison-advanced">
         <summary>Gelişmiş ayarlar</summary>
         <div className="forecast-controls advanced-controls">
-          <label className="field"><span className="control-label">Deney dönemi</span><select aria-label="Deney dönemi" value={protocol}
+          <label className="field"><span className="control-label">Değerlendirme</span><select aria-label="Değerlendirme" value={protocol}
             onChange={(event) => {
               const next = event.currentTarget.value as Evaluation;
               setProtocol(next);
               if (next === POSTHOC && !origin.startsWith("2023") && !origin.startsWith("2024") && !origin.startsWith("2025"))
                 setOrigin("2025-10-06T15:00:00Z");
             }}>
-            <option value={ROLLING}>2019–2022 · Rolling doğrulama</option><option value={FOLLOWUP}>2023–2025 · Kilitli M1 takibi</option>
-            {posthocAvailable !== false && <option value={POSTHOC}>2023–2025 · Genişletilmiş post-hoc M1</option>}
+            <option value={ROLLING}>{EVALUATION_LABELS[ROLLING]}</option><option value={FOLLOWUP}>{EVALUATION_LABELS[FOLLOWUP]}</option>
+            {posthocAvailable !== false && <option value={POSTHOC}>{EVALUATION_LABELS[POSTHOC]}</option>}
           </select></label>
           <label className="field"><span className="control-label">Eğitim penceresi</span><select aria-label="Eğitim penceresi" value={active.window}
             onChange={(event) => setAdvanced({ window: event.currentTarget.value })}>
-            {protocol !== ROLLING && <option value="">{protocol === POSTHOC ? "Her ailenin doğrulama penceresi" : "Tüm kayıtlı pencereler"}</option>}
+            {protocol !== ROLLING && <option value="">{protocol === POSTHOC ? "Her ailenin seçilen penceresi" : "Tüm eğitim pencereleri"}</option>}
             {Object.entries(WINDOWS).filter(([value]) => windowOptions.some((item) => item.training_window === value))
               .map(([value, name]) => <option key={value} value={value}>{name}</option>)}
           </select></label>
@@ -136,20 +136,19 @@ export function ModelComparisons({ theme, posthocAvailable }: { theme: Theme; po
                 .map((value) => <option key={value} value={value}>{value}</option>)}
             </select></label>)}
         </div>
-        <p>{protocol === FOLLOWUP ? "Kilitli takipte yalnızca arşivlenmiş M1 tarifleri ve tarihsel karşılaştırıcı bulunur."
-          : protocol === POSTHOC ? "Aileler ortak saatlerde, 2019–2022’de seçilen kendi M1 eğitim pencereleriyle değerlendirilir."
-            : "Dokuz model ailesi, aynı eğitim penceresi ve özellik setiyle sıralanır."}</p>
+        <p>{EVALUATION_METHODS[protocol]}</p>
+        {protocol === ROLLING && <p>Dokuz model ailesi aynı eğitim penceresi ve özellik setiyle sıralanır.</p>}
       </details>
-      {error ? <ErrorMessage error={error} retry={retry} /> : loading ? <Loading>Ortak deney sonuçları yükleniyor</Loading> :
+      {error ? <ErrorMessage error={error} retry={retry} /> : loading ? <Loading>Sonuçlar yükleniyor</Loading> :
         chartReady ? <>
           <RankingChart rows={ranking.rows} metric={metric} metricUnit={metricUnit} format={format} />
           <RankingNotes rows={ranking.rows} models={models} metric={metric} metricUnit={metricUnit} format={format}
             tests={significance.data?.items} significancePending={significance.pending} significanceError={significance.error}
             protocol={protocol} />
         </> : <div className="lab-notice" role="status">
-          <p>Bu filtrelerle sıralama için yeterli ortak değerlendirme sonucu bulunamadı. Gelişmiş ayarlardan deney koşullarını kontrol edin.</p>
+          <p>Bu seçimde modelleri sıralamak için yeterli ortak sonuç yok.</p>
           {protocol === FOLLOWUP && active.window && <button className="button" type="button" onClick={() => setAdvanced({ window: "" })}>
-            Tüm kayıtlı pencereleri kullan</button>}
+            Tüm eğitim pencerelerii kullan</button>}
         </div>}
     </section>
     {(protocol === ROLLING ? !catalog.pending && !catalog.error && cohort.length > 0 : chartReady) &&
@@ -177,33 +176,33 @@ function RankTransfer({ pollutant, horizon }: { pollutant: Pollutant; horizon: H
     return (ordered[Math.floor((ordered.length - 1) / 2)] + ordered[Math.floor(ordered.length / 2)]) / 2;
   };
   return <section className="panel comparison-section" aria-labelledby="rank-transfer-title">
-    <div className="comparison-heading"><h2 id="rank-transfer-title">Sıralama aktarımı</h2></div>
+    <div className="comparison-heading"><h2 id="rank-transfer-title">Model sıralaması dönemler arasında değişti mi?</h2></div>
     {!!rows.length && <p className="summary-context">
       {rows.length} senaryonun {rows.filter((r) => r.top1_agreement).length}’ünde en düşük hatayı veren model iki dönemde de aynıydı.
     </p>}
     <details className="metric-details">
     <summary>Sıralama ölçütleri ve istatistiksel testler</summary>
-    <p className="summary-context">2019–2022 doğrulaması ve 2023–2025 keşifsel takip karşılaştırıldı. Spearman ve Kendall,
-      sıralamaların benzerliğini ölçer. Regret, kilitli modelin takipte gözlenen en düşük MAE’ye göre ek hatasıdır.</p>
+    <p className="summary-context">2019–2022 doğrulaması ile 2023–2025 keşifsel karşılaştırması incelendi. Spearman ve Kendall sıralamaların benzerliğini ölçer.
+      Ek hata (regret), önceden seçilen modelin 2023–2025’te gözlenen en düşük MAE’ye göre farkıdır.</p>
     {data.error ? <ErrorMessage error={data.error} retry={data.retry} /> : data.pending ? <Loading>Sıralamalar yükleniyor</Loading> : !!rows.length && <>
-      <p data-testid="posthoc-summary"><strong>{rows.filter((r) => r.top1_agreement).length}/{rows.length} top-1 uyumu</strong>
+      <p data-testid="posthoc-summary"><strong>{rows.filter((r) => r.top1_agreement).length}/{rows.length} senaryoda aynı model ilk sırada</strong>
         {` · Medyan Spearman ${decimal(median(rows.map((r) => r.spearman_rho)), 3)} · Medyan Kendall ${decimal(median(rows.map((r) => r.kendall_tau_b)), 3)}`}
-        {` · Medyan regret ${decimal(median(rows.map((r) => r.regret_mae)), 3)} µg/m³`}</p>
+        {` · Medyan ek hata ${decimal(median(rows.map((r) => r.regret_mae)), 3)} µg/m³`}</p>
       {active && <p className="summary-context">{POLLUTANTS[pollutant]} · {horizon} sa · {count(active.n)} ortak saat ·
-        Kilitli {MODELS[active.validation_winner]} · Takipte en düşük MAE {MODELS[active.test_winner]}</p>}
-      <details className="metric-details"><summary>12 senaryonun sıra ölçüleri</summary>
-        <div className="comparison-table-wrap" tabIndex={0} role="region" aria-label="Sıralama aktarımı tablosu"><table className="comparison-table">
-          <thead><tr>{["Senaryo", "Kilitli", "Takipte en düşük MAE", "Spearman", "Kendall", "Ek hata (µg/m³)"].map((label) => <th key={label}>{label}</th>)}</tr></thead>
+        Önceden seçilen {MODELS[active.validation_winner]} · Sonraki dönemde en düşük MAE {MODELS[active.test_winner]}</p>}
+      <details className="metric-details"><summary>12 senaryoda sıralama ve hata farkı</summary>
+        <div className="comparison-table-wrap" tabIndex={0} role="region" aria-label="Dönemlere göre model sıralaması"><table className="comparison-table">
+          <thead><tr>{["Senaryo", "Önceden seçilen", "Sonraki dönemde en düşük MAE", "Spearman", "Kendall", "Ek hata (µg/m³)"].map((label) => <th key={label}>{label}</th>)}</tr></thead>
           <tbody>{rows.map((r) => <tr key={r.pollutant + r.horizon_hours}><th scope="row">{POLLUTANTS[r.pollutant]} · {r.horizon_hours} sa</th>
             <td>{MODELS[r.validation_winner]}</td><td>{MODELS[r.test_winner]}</td><td>{decimal(r.spearman_rho, 3)}</td>
             <td>{decimal(r.kendall_tau_b, 3)}</td><td>{decimal(r.regret_mae, 3)}</td></tr>)}</tbody>
         </table></div></details>
     </>}
-    <details className="metric-details" onToggle={(event) => setShowTrials(event.currentTarget.open)}><summary>Seçili senaryonun ayrı Holm testleri</summary>
+    <details className="metric-details" onToggle={(event) => setShowTrials(event.currentTarget.open)}><summary>Seçili senaryonun Holm testleri</summary>
       <p className="summary-context">24 ve 168 saatlik blok sonuçları ayrı 96’lı test ailelerinden gelir. Negatif MAE farkı aday lehinedir.</p>
       {trials.error ? <ErrorMessage error={trials.error} retry={trials.retry} /> : trials.pending ? <Loading>Test sonuçları yükleniyor</Loading> :
         <div className="comparison-table-wrap" role="region" aria-label="Post-hoc Holm sonuçları" tabIndex={0}><table className="comparison-table">
-          <thead><tr><th>Aday</th><th>Blok</th><th>MAE farkı (µg/m³)</th><th>Holm p</th><th>İyileşme</th></tr></thead>
+          <thead><tr><th>Model</th><th>Blok</th><th>MAE farkı (µg/m³)</th><th>Holm p</th><th>İyileşme</th></tr></thead>
           <tbody>{trials.data?.items.map((r) => <tr key={r.candidate + r.block_hours}><th scope="row">{MODELS[r.candidate]}</th>
             <td>{r.block_hours} sa</td><td>{decimal(r.delta_mae, 3)}</td><td>{decimal(r.p_holm, 4)}</td><td>{r.improves_locked_holm ? "Desteklendi" : "Eşiği geçmedi"}</td></tr>)}</tbody>
         </table></div>}
@@ -254,27 +253,27 @@ function RankingNotes({ rows, models, metric, metricUnit, format, tests, signifi
     : null);
   const horizonScores = acrossHorizons.data?.map((data) => data.items.find((item) => item.role === "prediction"));
   return <div className="ranking-notes">
-    {best && <p>{metric === "r2" ? "En yüksek" : "En düşük"} gözlenen model {metricNames[metric]} değeri
+    {best && <p>{metric === "r2" ? "En yüksek" : "En düşük"} {metricNames[metric]}
       {" "}<strong>{best.label} · {format(best.score[metric])}{metric === "r2" ? "" : " " + metricUnit}</strong>.
       {gain !== undefined && gain !== 0 && ` Persistence’a göre ortalama mutlak hata %${decimal(Math.abs(gain), 2)} ${gain > 0 ? "daha düşük" : "daha yüksek"}.`}</p>}
     <details className="metric-details"><summary>Örneklem, istatistiksel testler ve kaynaklar</summary>
-    <p>{protocol === POSTHOC ? "Bu sıralama betimseldir. Kilitli modele karşı post-hoc testler Sıralama aktarımı bölümündedir." :
+    <p>{protocol === POSTHOC ? "Sıra, gözlenen değerlere dayanır. Önceden seçilen modele karşı keşifsel Holm testleri dönemler arası sıralama bölümündedir." :
       significancePending ? "Yayımlanmış Holm sonuçları yükleniyor." : significanceError ? "Yayımlanmış Holm sonuçları okunamadı." :
-      matchedTests?.length ? <>Kilitli aday ile tarihsel karşılaştırıcının MAE farkı için yayımlanmış Holm p değerleri
+      matchedTests?.length ? <>Seçilen model ile önceki referansın MAE farkı için Holm p değerleri
         {" "}{matchedTests.map((test) => `${test.block_hours} sa ${decimal(test.p_holm, 4)}`).join(" · ")}.
-        {" "}{matchedTests.every((test) => test.delta_mae === 0) ? "Arşivde MAE farkı sıfır."
-          : matchedTests.every((test) => test.reject_holm) ? "Aday lehine sonuç iki blok genişliğinde de destekleniyor."
-            : "Aday lehine sonuç iki blok genişliğinde birden desteklenmiyor."}</> :
+        {" "}{matchedTests.every((test) => test.delta_mae === 0) ? "MAE farkı sıfır."
+          : matchedTests.every((test) => test.reject_holm) ? "Seçilen modelde hata azalması iki blok uzunluğunda da destekleniyor."
+            : "Seçilen modelde hata azalması her iki blok uzunluğunda birden desteklenmiyor."}</> :
         protocol === ROLLING ? "Bu model aileleri sıralaması için eşleştirilmiş anlamlılık testi arşivde bulunmuyor."
           : "Bu ölçüt ve filtrelerle eşleşen yayımlanmış anlamlılık testi bulunmuyor."}</p>
-      <p>Sıralama aynı uygunluk maskesinde, birleştirilmiş dönem değerleriyle hesaplanır. Gözlenen hata farkı ile istatistiksel test kararı ayrı değerlendirilir.</p>
+      <p>Ölçütler ortak saatler üzerinden dönem genelinde hesaplanır. Gözlenen hata farkı ile test kararı ayrı değerlendirilir.</p>
       {horizonScores?.length === 3 && horizonScores.every((score) => score?.mae != null) && <p>
         {best?.label} için aynı eğitim penceresi ve özellik setiyle MAE
         {" "}{horizonScores.map((score, index) => `${horizons[index]} saatte ${decimal(score?.mae, 3)} ${unit} (n = ${count(score!.n)})`).join(" · ")}.
         {" "}Her ufuk kendi uygun saatleri üzerinde değerlendirilir.
       </p>}
       <ul>{[...new Set(models.map((item) => item.source_id))].map((source) => <li key={source}>
-        <a href={endpoint("source", { id: source })} target="_blank" rel="noreferrer">Metrik arşivi {source}</a></li>)}</ul>
+        <a href={endpoint("source", { id: source })} target="_blank" rel="noreferrer">Ölçüt kaynağı {source}</a></li>)}</ul>
     </details>
   </div>;
 }
@@ -364,7 +363,7 @@ function ForecastComparison({ models, rollingRecipes, preferred, pollutant, hori
       color: colors[theme][ref === "persistence" ? "persistence" : "seasonal"], symbol: "pin", size: 11 })),
   ];
   return <section className="panel comparison-section" aria-labelledby="forecast-compare-title">
-    <div className="comparison-heading"><h2 id="forecast-compare-title">Aynı saat için arşiv tahminleri</h2></div>
+    <div className="comparison-heading"><h2 id="forecast-compare-title">Aynı saat için model tahminleri</h2></div>
     {compatibleOptions ? <>
       <div className="comparison-model-controls">
         {[0, 1, 2].map((index) => rollingRecipes ? <RollingRecipeControls key={index} index={index}
@@ -387,15 +386,15 @@ function ForecastComparison({ models, rollingRecipes, preferred, pollutant, hori
       </div>
       <div className="comparison-times"><span>Başlangıç <b>{timeLabel(origin)} UTC</b></span>
         <span>Hedef <b>{timeLabel(target)} UTC</b></span></div>
-      {!dateValid ? <div className="lab-notice" role="status"><p>Seçili tarih deney dönemi dışında.
-        {nearest.pending ? " Uygun başlangıç aranıyor." : nearest.origin ? ` İlk modelin arşivinde önerilen başlangıç ${dayLabel(nearest.origin)}, ${hourLabel(nearest.origin)} UTC.`
+      {!dateValid ? <div className="lab-notice" role="status"><p>Seçili tarih değerlendirme döneminin dışında.
+        {nearest.pending ? " Uygun başlangıç aranıyor." : nearest.origin ? ` İlk model için önerilen başlangıç ${dayLabel(nearest.origin)}, ${hourLabel(nearest.origin)} UTC.`
           : " Bu dönemin içinden bir tarih seçin."}</p>
         {nearest.origin && <button className="button" type="button" onClick={() => setOrigin(nearest.origin!)}>Önerilen tarihi kullan</button>}</div>
         : forecast.error ? <ErrorMessage error={forecast.error} retry={forecast.retry} />
-          : forecast.pending ? <Loading>Ortak başlangıç ve hedef kontrol ediliyor</Loading>
-            : !records ? <p className="chart-notice" role="status">Bu başlangıç ve hedef için seçili modellerin ortak, geçerli arşiv tahmini bulunamadı.</p>
+          : forecast.pending ? <Loading>Tahminler yükleniyor</Loading>
+            : !records ? <p className="chart-notice" role="status">Seçilen modellerin bu saat için karşılaştırılabilir tahmini yok.</p>
               : <>
-                <ul className="comparison-recipe-legend" aria-label="Grafikteki model tarifleri">
+                <ul className="comparison-recipe-legend" aria-label="Grafikteki modeller">
                   {records.map(({ experiment }, index) => <li key={experiment.id}>
                     <i style={{ background: comparisonColors[theme][index] }} aria-hidden="true" />{label(experiment)}</li>)}
                 </ul>
@@ -410,7 +409,7 @@ function ForecastComparison({ models, rollingRecipes, preferred, pollutant, hori
                     {visibleRefs.includes(ref) && <> · {decimal(point?.references[ref].value, 2)} {unit}</>}</label>)}
                 </div>
                 <div className="comparison-table-wrap"><table className="comparison-table">
-                  <caption>Hedef saatin arşiv sonuçları ({unit})</caption>
+                  <caption>Hedef saatte tahmin ve ölçüm ({unit})</caption>
                   <thead><tr><th>Model</th><th>Eğitim · Özellik</th><th>Tahmin</th><th>Ölçüm</th><th>Mutlak hata</th></tr></thead>
                   <tbody>{records.map(({ experiment, point: sample }, index) => <tr key={experiment.id}>
                     <th scope="row"><i style={{ background: comparisonColors[theme][index] }} />{experimentLabel(experiment)}</th>
@@ -419,6 +418,6 @@ function ForecastComparison({ models, rollingRecipes, preferred, pollutant, hori
                   </tr>)}</tbody>
                 </table></div>
               </>}
-    </> : <p className="chart-notice">Seçili deney koşullarında iki ayrı model arşivi bulunmuyor.</p>}
+    </> : <p className="chart-notice">Bu seçimde karşılaştırılabilecek iki model yok.</p>}
   </section>;
 }

@@ -14,7 +14,7 @@ function controls(page: Page) {
   const panel = page.locator("#tahmin-ozeti");
   const field = (name: string) => panel.getByRole("combobox", { name, exact: true });
   return {
-    panel, pollutant: field("Kirletici"), horizon: field("Tahmin ufku"), period: field("Deney dönemi"),
+    panel, pollutant: field("Kirletici"), horizon: field("Tahmin ufku"), period: field("Değerlendirme"),
     family: field("Model ailesi"), window: field("Eğitim penceresi"), feature: field("Özellik seti"),
     fixed: panel.getByTestId("fixed-feature-set"),
   };
@@ -121,12 +121,12 @@ test("web archive smoke", async ({ page }) => {
   await expect(lab.period).toHaveValue(posthoc);
   await expect(lab.fixed).toHaveText("M1");
   await expect(lab.feature).toHaveCount(0);
-  await expect(lab.panel.getByText("Arşiv tahmini", { exact: true })).toBeVisible();
+  await expect(lab.panel.getByText("Kayıtlı tahmin", { exact: true })).toBeVisible();
   await expect(page.getByText("Modeli çalıştır", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Yerel model sağlayıcısı bu sunucuda etkin değil", { exact: false })).toHaveCount(0);
   await expect(lab.panel.locator(".forecast-chart")).toBeVisible();
   await expect(lab.panel.getByTestId("value-model")).toContainText("µg/m³");
-  await lab.panel.getByRole("button", { name: "Saatlik arşiv" }).click();
+  await lab.panel.getByRole("button", { name: "Saatlik tahminler" }).click();
   await expect(lab.panel.locator(".forecast-chart")).toHaveAttribute("aria-label", /^Hedef UTC saatlerine/);
 });
 
@@ -136,7 +136,7 @@ test("analysis pages hide unavailable options", async ({ page }) => {
     "performans-analizleri": ".analysis-table",
     meteoroloji: ".effect-metrics",
     "gunes-radyasyonu": ".effect-metrics",
-    "aciklanabilir-yapay-zeka": "select[aria-label='Kullanılabilir model'] option",
+    "aciklanabilir-yapay-zeka": "select[aria-label='Model'] option",
   };
   for (const [route, result] of Object.entries(views)) {
     await page.goto("./#" + route);
@@ -144,7 +144,7 @@ test("analysis pages hide unavailable options", async ({ page }) => {
     const advanced = page.getByText("Gelişmiş ayarlar", { exact: true }).first();
     if (await advanced.count()) await advanced.click();
     if (route === "performans-analizleri")
-      await choose(page.getByRole("combobox", { name: "Deney dönemi" }), followup);
+      await choose(page.getByRole("combobox", { name: "Değerlendirme" }), followup);
     await expect(page.locator(result).first()).toBeAttached();
     await expect(page.locator("main option:disabled")).toHaveCount(0);
   }
@@ -159,22 +159,74 @@ test("presentation shows the hourly archive", async ({ page }) => {
   await next.click();
   await expect(page.getByTestId("presentation-scene")).toHaveText("scene-3");
   await expect(controls(page).panel.locator(".forecast-chart")).toHaveAttribute("aria-label", /^Hedef UTC saatlerine/);
-  await expect(page.locator(".presentation-caption")).toContainText("Saatlik arşiv tahminleri");
+  await expect(page.locator(".presentation-caption")).toContainText("Saatlik tahminler");
   await expect(page.getByRole("button", { name: "Başlat", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Önceki sahne" }).click();
   await expect(controls(page).panel.locator(".forecast-chart")).toHaveAttribute("aria-label", /^Hedef UTC grafiği/);
 });
+
+const posterViews = [
+  { hash: "genel-bakis", result: ".forecast-chart canvas" },
+  { hash: "tahmin-laboratuvari", result: ".forecast-chart canvas" },
+  { hash: "model-karsilastirmalari", result: ".ranking-model" },
+  { hash: "meteoroloji", result: ".effect-metrics" },
+  { hash: "egitim-gecmisi", result: ".training-tally" },
+  { hash: "gunes-radyasyonu", result: ".effect-metrics" },
+  { hash: "performans-analizleri", result: ".analysis-chart" },
+  { hash: "aciklanabilir-yapay-zeka", result: ".xai-bars" },
+  { hash: "bilimsel-sonuclar", result: ".research-answer" },
+  { hash: "bagimsiz-test", result: ".independent-detail-grid" },
+];
+
+for (const viewport of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
+  test(`poster screens at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("./");
+    for (const view of posterViews) {
+      await page.evaluate((hash) => { location.hash = hash; }, view.hash);
+      await expect(page.locator(view.result).first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+      const visibleCopy = await page.locator("main").innerText();
+      expect(visibleCopy).not.toMatch(/Rolling doğrula|kilitli M1|genişletilmiş post-hoc|tarihsel protokol|kilitli aday|Holm/i);
+      expect(visibleCopy).not.toMatch(/2019[–-]2022|2023[–-]2025/);
+      if (view.hash === "genel-bakis") {
+        await expect(page.locator("#forecast-date")).toHaveAttribute("type", "date");
+        const ssrCard = page.locator(".finding").filter({ hasText: "Güneş radyasyonu (SSR)" });
+        await expect(ssrCard).toContainText("Model doğrulamasında");
+        await expect(ssrCard).not.toContainText("bağımsız test");
+      }
+      if (view.hash === "tahmin-laboratuvari") {
+        const lab = controls(page);
+        await lab.panel.getByText("Gelişmiş ayarlar", { exact: true }).click();
+        await expect(lab.period.locator("option")).toHaveText(["Bağımsız test", "Keşifsel karşılaştırma", "Model doğrulaması"]);
+        await expect(lab.panel.locator(".forecast-advanced")).toContainText("2023–2025");
+        await lab.panel.getByText("Gelişmiş ayarlar", { exact: true }).click();
+      }
+      if (view.hash === "gunes-radyasyonu") {
+        await expect(page.getByText("Model doğrulaması sonuçları", { exact: true })).toBeVisible();
+        await page.getByText("Girdiler ve değerlendirme kapsamı", { exact: true }).click();
+        await expect(page.locator(".effect-definitions")).toContainText("2019–2022");
+        await expect(page.locator(".effect-definitions")).not.toContainText("2023–2025");
+      }
+      if (view.hash === "bagimsiz-test") {
+        await page.locator(".independent-statistics summary").click();
+        await expect(page.getByRole("columnheader", { name: "Holm p", exact: true })).toBeVisible();
+      }
+    }
+  });
+}
 
 test("forecast canvas and displayed values match the previous build", async ({ page, context }) => {
   const baselineURL = process.env.DEMO_BASELINE_URL;
   test.skip(!baselineURL, "Set DEMO_BASELINE_URL to compare with the previous production build.");
   const baseline = await context.newPage();
   await Promise.all([baseline.goto(baselineURL!), page.goto("./")]);
-  for (const mode of ["Tek tahmin", "Saatlik arşiv"]) {
+  for (const mode of ["Tek tahmin", "Saatlik tahminler"]) {
     const panels = [controls(baseline).panel, controls(page).panel];
-    for (const panel of panels) {
+    for (const [index, panel] of panels.entries()) {
       await expect(panel.locator(".forecast-chart canvas").first()).toBeVisible();
-      await panel.getByRole("button", { name: mode, exact: true }).click();
+      const label = index === 0 && mode === "Saatlik tahminler" ? "Saatlik arşiv" : mode;
+      await panel.getByRole("button", { name: label, exact: true }).click();
       await panel.page().mouse.move(0, 0);
       await expect(panel.locator(".forecast-chart")).toHaveAttribute("aria-label",
         mode === "Tek tahmin" ? /^Hedef UTC grafiği/ : /^Hedef UTC saatlerine/);

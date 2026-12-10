@@ -25,9 +25,9 @@ type Trial = {
 };
 
 const modes = {
-  weather: { title: "Meteoroloji", question: "Standart hava bilgileri eklenince tahmin hatası nasıl değişiyor?",
+  weather: { title: "Meteoroloji", question: "Standart hava bilgilerinin tahmin hatasına katkısı",
     contrast: "m0_m1", reference: "M0", extended: "M1" },
-  ssr: { title: "Güneş radyasyonu", question: "Net yüzey güneş radyasyonu standart meteorolojiye ne katıyor?",
+  ssr: { title: "Güneş radyasyonu", question: "Net yüzey güneş radyasyonunun (SSR) standart meteorolojiye ek katkısı",
     contrast: "m1_m1_ssr", reference: "M1", extended: "M1+SSR" },
 } as const;
 const pollutants = Object.keys(POLLUTANTS) as Pollutant[];
@@ -51,7 +51,9 @@ function SummaryStatistics({ row, no2 }: { row: Group; no2?: Group }) {
 
 function FeatureDefinitions({ mode, sources }: { mode: Effect; sources: Record<string, Source> }) {
   return <details className="metric-details effect-definitions">
-    <summary>Özellik setleri ve deney kapsamı</summary>
+    <summary>Girdiler ve değerlendirme kapsamı</summary>
+    <p>2019–2022 model doğrulamasında dokuz model ailesi incelendi.</p>
+    {mode === "ssr" && <p>SSR, yüzeye gelen ve yüzeyden yansıyan kısa dalga güneş radyasyonu arasındaki net farktır. Bu ek girdinin katkısı model doğrulamasında incelendi.</p>}
     <dl>
       <div><dt>M0 · 22 tablo sütunu</dt><dd>Kirleticinin geçmiş ölçümleri, 3, 6 ve 24 saatlik ortalamalar ve UTC takvimi.
         Gecikmeler 1 saatten 168 saate uzanır.</dd></div>
@@ -64,8 +66,8 @@ function FeatureDefinitions({ mode, sources }: { mode: Effect; sources: Record<s
     <p>Tablo sütunlarına ek olarak LSTM ve GRU zaman dizisi girdileri kullanır. Karşılaştırmalar, aynı model ailesi,
       eğitim penceresi, kirletici ve ufukta ortak değerlendirme saatlerine dayanır.</p>
     <p>{mode === "weather"
-      ? "Önceki altı aileli 216 karşılaştırma ayrı bir deneydir. Buradaki sonuçlar güncel dokuz aileli matrise aittir."
-      : "Önceki 12 seçili tarifli SSR çalışması ayrı bir deneydir. Buradaki sonuçlar 2019–2022 Rolling matrisine aittir."}</p>
+      ? "Önceki altı model aileli çalışma 216 ayrı karşılaştırma içerir."
+      : "Önceki SSR çalışması 12 seçili model kurulumu içerir ve ayrı değerlendirilir."}</p>
     <SourceList sources={sources} />
   </details>;
 }
@@ -76,8 +78,8 @@ function ScenarioEffects({ items, select }: { items: Group[]; select: (pollutant
   const scale = Math.max(1e-8, ...scenarios.map(({ row }) => Math.abs(row?.median_mae_pct ?? 0)));
   return <section className="panel comparison-section" aria-labelledby="effect-scenarios">
     <div className="comparison-heading"><h2 id="effect-scenarios">Kirletici ve ufka göre MAE değişimi</h2></div>
-    <p className="summary-context">Medyan göreli MAE kazancı · Pozitif değer hata azalmasıdır. Bir senaryoyu seçerek aynı koşulun ayrıntısına geçin.</p>
-    <figure className="effect-scenarios" aria-label="12 senaryonun sıfır merkezli medyan MAE kazancı grafiği">
+    <p className="summary-context">Pozitif değer MAE azalmasıdır. Ayrıntılar için kirletici ve ufku seçin.</p>
+    <figure className="effect-scenarios" aria-label="12 senaryoda medyan MAE değişimi">
       <figcaption><span>Senaryo</span><span className="effect-axis"><span>−{decimal(scale, 2)}%</span><span>0</span>
         <span>+{decimal(scale, 2)}%</span></span><span>Medyan</span><span>Azaldı / Arttı</span></figcaption>
       {scenarios.map(({ pollutant, horizon, row }) => {
@@ -93,8 +95,7 @@ function ScenarioEffects({ items, select }: { items: Group[]; select: (pollutant
         </div>;
       })}
     </figure>
-    <p className="summary-context">Yeşil azalma, turuncu artış, gri nötr sonuç. Çubuklar gözlenen değişimi gösterir.
-      İstatistiksel kararlar Holm tablolarında yer alır.</p>
+    <p className="summary-context">Yeşil hata azalmasını, turuncu artışı, gri değişim olmadığını gösterir.</p>
   </section>;
 }
 
@@ -111,7 +112,7 @@ function ComparisonMetrics({ reference, extended, gain, percent }: {
       </tr>)}</tbody>
     </table></div>
     <p className="analysis-note"><strong data-effect={tone(gain)}>MAE kazancı {signed(gain, 5)} µg/m³ · {signed(percent)}%</strong>
-      {" "}{gain > 0 ? "Genişletilmiş sette hata azaldı." : gain < 0 ? "Genişletilmiş sette hata arttı." : "MAE değişmedi."}</p>
+      {" "}{gain > 0 ? "Ek girdilerle hata azaldı." : gain < 0 ? "Ek girdilerle hata arttı." : "MAE değişmedi."}</p>
   </>;
 }
 
@@ -119,7 +120,7 @@ function TrialDetails({ trials, source, error, pending, retry }: {
   trials: Trial[]; source?: Source; error?: string; pending: boolean; retry: () => void;
 }) {
   return <details className="metric-details effect-trials">
-    <summary>Bootstrap, güven aralığı ve Holm sonuçları</summary>
+    <summary>İstatistiksel testler ve güven aralıkları</summary>
     <p>Yayımlanmış testler, eşleştirilmiş mutlak hata farklarını yıl içinde UTC bloklarıyla yeniden örnekler.
       Güven aralıkları tekil %95 aralıklardır. Holm düzeltmesi her blok genişliğinde çoklu karşılaştırmaları hesaba katar.
       Düzeltilmiş eşik altındaki sonuç istatistiksel destek gösterir. Bu karar etkinin büyüklüğünü veya nedenini belirlemez.</p>
@@ -178,15 +179,12 @@ export function FeatureEffects({ mode }: { mode: Effect }) {
   return <div className="comparisons-page analysis-page">
     <header className="lab-intro"><h1>{study.title}</h1><p>{study.question}</p></header>
     <section className="panel comparison-section" aria-labelledby="effect-overview">
-      <div className="comparison-heading"><h2 id="effect-overview">{study.reference} → {study.extended}</h2></div>
-      <p className="summary-context">Dokuz model ailesi</p>
-      <p className="analysis-note">{mode === "weather" ?
-        "M0 kirleticinin geçmişini ve takvimi kullanır. M1 buna standart ERA5 hava bilgilerini birlikte ekler. Fark, bu girdi grubuyla eğitilmiş modellerin tahmin farkıdır."
-        : "SSR, yüzeye gelen ve yüzeyden yansıyan kısa dalga güneş enerjisi arasındaki farktır. Tez, saatlik net radyasyonun (W/m²) standart meteorolojiye ek bilgi sağlayıp sağlamadığını inceler."}</p>
-      {groups.error ? <ErrorMessage error={groups.error} retry={groups.retry} /> : groups.pending ? <Loading>Eşleştirilmiş sonuçlar yükleniyor</Loading> :
+      <div className="comparison-heading"><h2 id="effect-overview">{mode === "weather" ? "Meteoroloji eklendiğinde hata" : "Güneş radyasyonu eklendiğinde hata"}</h2></div>
+      {mode === "ssr" && <p className="summary-context">Model doğrulaması sonuçları</p>}
+      {groups.error ? <ErrorMessage error={groups.error} retry={groups.retry} /> : groups.pending ? <Loading>Sonuçlar yükleniyor</Loading> :
         all ? <>
           <dl className="effect-headline">
-            <div><dt>Eşleştirilmiş karşılaştırma</dt><dd>{count(all.configurations)}</dd></div>
+            <div><dt>Karşılaştırma</dt><dd>{count(all.configurations)}</dd></div>
             <div><dt>MAE azaldı</dt><dd>{all.improved}/{all.configurations}</dd></div>
             <div><dt>İyileşme oranı</dt><dd>%{decimal(100 * all.improved / all.configurations, 1)}</dd></div>
             <div><dt>Medyan MAE azalması</dt><dd>%{decimal(all.median_mae_pct, 3)}</dd></div>
@@ -196,12 +194,12 @@ export function FeatureEffects({ mode }: { mode: Effect }) {
           {mode === "ssr" && no2 && <p className="analysis-note"><strong>NO₂, 6 saat</strong> için MAE {no2.improved}/{no2.configurations} karşılaştırmada azaldı.
             {" "}Diğer senaryolarda sonuçların yönü değişti.</p>}
           <SummaryStatistics row={all} no2={mode === "ssr" ? no2 : undefined} />
-        </> : <p className="chart-notice">Bu karşıtlık için genel arşiv özeti bulunamadı.</p>}
+        </> : <p className="chart-notice">Bu karşılaştırmanın özeti yok.</p>}
       <FeatureDefinitions mode={mode} sources={Object.fromEntries([groups.data?.source, performance.data?.source]
         .filter((source): source is Source => !!source).map((source) => [source.id, source]))} />
     </section>
     <section className="panel comparison-section" id="effect-detail" aria-labelledby="effect-detail-title">
-      <div className="comparison-heading"><h2 id="effect-detail-title">Eşleştirilmiş deney ayrıntısı</h2>
+      <div className="comparison-heading"><h2 id="effect-detail-title">Seçilen modelin sonuçları</h2>
         <div className="forecast-controls">
           <Filter label="Kirletici" value={pollutant} change={(value) => setPollutant(value as Pollutant)}
             options={pollutants.map((value) => ({ value, name: POLLUTANTS[value],
@@ -224,12 +222,12 @@ export function FeatureEffects({ mode }: { mode: Effect }) {
           Yüzde, bu farkın referans setin MAE değerine oranıdır.</p>
       </details>
       {rank.error || performance.error ? <ErrorMessage error={(rank.error ?? performance.error)!} retry={retry} /> :
-        rank.pending || performance.pending ? <Loading>Ortak örneklem denetleniyor</Loading> :
+        rank.pending || performance.pending ? <Loading>Model sonuçları yükleniyor</Loading> :
           valid && reference && extended && gain !== undefined && percent !== undefined ? <>
             <p className="summary-context">{POLLUTANTS[pollutant]} · {horizon} saat · {MODELS[family]} · {WINDOWS[window]}</p>
             <ComparisonMetrics reference={reference} extended={extended} gain={gain} percent={percent} />
             <TrialDetails trials={trials} source={stats.data?.source} pending={stats.pending} error={stats.error} retry={stats.retry} />
-          </> : <p className="chart-notice" role="status">Bu seçim için ortak maske ve arşiv metrikleri eşleşmedi.</p>}
+          </> : <p className="chart-notice" role="status">Bu seçim için aynı saatlerde karşılaştırılabilir sonuç yok.</p>}
     </section>
     {groups.data && <ScenarioEffects items={groups.data.items} select={(next, hours) => {
       setPollutant(next); setHorizon(hours);

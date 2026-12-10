@@ -108,21 +108,19 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
 
   return <div className="comparisons-page independent-page">
     <header className="research-hero">
-      <p className="research-eyebrow">Bulgular</p>
       <h1>Bağımsız test sonuçları</h1>
-      <p>Bu takip, model tariflerinin doğrulama sonrasındaki dönemde nasıl davrandığını ölçer.</p>
+      <p>Önceden seçilen modellerin hataları önceki referanslarla karşılaştırıldı.</p>
     </header>
 
     <details className="metric-details independent-context">
         <summary>Model seçimi ve değerlendirme kapsamı</summary>
-        <p>Model ve eğitim penceresi 2019–2022 doğrulama sonuçlarıyla seçilip, takip puanlamasından önce kilitlendi.
-          2023–2025 sonuçları bu seçimde, ayarlamada veya eğitimde kullanılmadı. Dönem tarihsel tez çalışmasında
-          daha önce incelendiğinden, burada “tamamen daha önce görülmemiş kör test” değil, kilitli dönem dışı takip olarak sunulur.</p>
+        <p>M1 modelleri ve eğitim pencereleri 2019–2022 doğrulamasına göre önceden belirlendi. 2023–2025 sonuçları model seçimine,
+          ayarlamaya veya eğitime katılmadı. Tezin önceki sürümünde de incelenmiş olan bu dönem, eğitim ve model seçiminden bağımsız değerlendirildi.</p>
     </details>
 
     <section className="panel comparison-section independent-overview" aria-labelledby="independent-overview-title">
       <div className="comparison-heading">
-        <h2 id="independent-overview-title">Takip senaryosu</h2>
+        <h2 id="independent-overview-title">Kirletici ve tahmin ufku</h2>
         <div className="forecast-controls">
           <Filter label="Kirletici" value={pollutant} change={(value) => setPollutant(value as Pollutant)}
             options={pollutantOrder.map((value) => ({ value, name: POLLUTANTS[value] }))} />
@@ -132,19 +130,18 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
       </div>
       <details className="metric-details" open={presentation || undefined}>
       <summary>12 senaryonun sonuç tablosu</summary>
-      <p className="independent-sign-convention">Negatif ΔMAE, kilitli modelde daha düşük gözlenen hata demektir.
-        Düşük gözlenen hata tek başına istatistiksel üstünlük değildir.</p>
+      <p className="independent-sign-convention">Negatif MAE farkı, seçilen modelin gözlenen hatasının daha düşük olduğunu gösterir. İstatistiksel destek ayrıca verilir.</p>
       {comparisonError ? <ErrorMessage error={comparisonError} retry={comparisonRetry} /> :
-        followup.pending || bootstrap.pending ? <Loading>Takip sonuçları yükleniyor</Loading> : <>
+        followup.pending || bootstrap.pending ? <Loading>Test sonuçları yükleniyor</Loading> : <>
           {pooledMetrics.error && <ErrorMessage error={pooledMetrics.error} retry={pooledMetrics.retry} />}
           <p className="scenario-scroll-hint">Tabloyu yatay kaydırarak tüm ölçütleri inceleyin.</p>
           <div className="comparison-table-wrap independent-table-wrap" tabIndex={0} role="region"
-            aria-label="On iki bağımsız takip senaryosunun sonuç tablosu">
+            aria-label="12 bağımsız test senaryosunun sonuçları">
             <table className="comparison-table independent-table">
-              <caption>Ortak örneklem MAE/RMSE (µg/m³) · 2023–2025 · n her iki rolle eşleşir</caption>
-              <thead><tr><th>Senaryo</th><th>Kilitli model / tarihsel referans</th>
-                <th>MAE · kilitli / referans</th><th>RMSE · kilitli / referans</th>
-                <th>Tekil %95 GA · Holm</th><th>Düşük gözlenen MAE · n (iki rol)</th></tr></thead>
+              <caption>2023–2025 · MAE ve RMSE (µg/m³) · n ortak saat sayısı</caption>
+              <thead><tr><th>Senaryo</th><th>Seçilen model / önceki referans</th>
+                <th>MAE · model / referans</th><th>RMSE · model / referans</th>
+                <th>Tekil %95 GA · Holm</th><th>Düşük gözlenen MAE · n</th></tr></thead>
               <tbody>{displayRows.map(({ row, selected: candidate, historical, tests }) => {
                 const isSelected = row.pollutant === pollutant && row.horizon_hours === horizon;
                 const lower = row.selected_mae < row.historical_reference_mae ? row.selected_family
@@ -156,15 +153,15 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
                     {POLLUTANTS[row.pollutant]} · {row.horizon_hours} sa
                   </button></th>
                   <td className="independent-model-cell">
-                    <div><strong>Kilitli:</strong><span>{MODELS[row.selected_family] ?? row.selected_family}</span>
+                    <div><strong>Seçilen model:</strong><span>{MODELS[row.selected_family] ?? row.selected_family}</span>
                       <small>{WINDOWS[row.selected_window]} · M1</small></div>
                     <div><strong>Referans:</strong><span>{MODELS[row.historical_family] ?? row.historical_family}</span>
                       <small>{row.historical_family === "persistence"
-                        ? "Tarihsel yöntem" : `${WINDOWS[row.historical_window ?? ""]} · M1`}</small></div>
+                        ? "Önceki referans yöntem" : `${WINDOWS[row.historical_window ?? ""]} · M1`}</small></div>
                   </td>
                   <td>{decimal(row.selected_mae, 3)} / {decimal(row.historical_reference_mae, 3)}
                     <small><strong data-effect={row.test_delta_mae < 0 ? "gain" : row.test_delta_mae > 0 ? "loss" : "neutral"}>
-                      Δ {signed(row.test_delta_mae)} µg/m³</strong> · {signed(100 * row.test_delta_mae / row.historical_reference_mae, 2)}% / tarihsel MAE</small></td>
+                      Δ {signed(row.test_delta_mae)} µg/m³</strong> · {signed(100 * row.test_delta_mae / row.historical_reference_mae, 2)}% / referans MAE</small></td>
                   <td>{candidate && historical ? `${decimal(candidate.rmse, 3)} / ${decimal(historical.rmse, 3)}` : "—"}</td>
                   <td>{[24, 168].map((block) => {
                     const test = tests.find((item) => item.block_hours === block);
@@ -173,46 +170,44 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
                       : "—"}</small>;
                   })}</td>
                   <td>{lower ? MODELS[lower] ?? lower : "Eşit MAE"}
-                    <small>{decimal(Math.min(row.selected_mae, row.historical_reference_mae), 3)} µg/m³ · betimsel</small>
+                    <small>{decimal(Math.min(row.selected_mae, row.historical_reference_mae), 3)} µg/m³</small>
                     <small>n = {count(row.n)}</small></td>
                 </tr>;
               })}</tbody>
             </table>
           </div>
-          <p className="analysis-note">“İki rol arasında düşük MAE”, yalnızca tabloda gösterilen kilitli aday ile onun
-            tarihsel karşılaştırıcısını betimler; takip döneminde yeniden model seçimi veya tüm model havuzunun sıralaması değildir.</p>
+          <p className="analysis-note">Düşük MAE sütunu tablodaki iki model veya yöntemi karşılaştırır. Model seçimi daha önce yapılmıştır.</p>
         </>}
       </details>
     </section>
 
     {selected && <section className="panel comparison-section independent-detail" aria-labelledby="independent-detail-title">
       <div className="comparison-heading">
-        <div><p className="research-eyebrow">Senaryo incelemesi</p>
-          <h2 id="independent-detail-title">{POLLUTANTS[pollutant]} · {horizon} saat</h2>
-          <p>Kilitli: {MODELS[selected.selected_family]} · {WINDOWS[selected.selected_window]} · M1
-            {" "} <span className="sep">/</span> Tarihsel: {MODELS[selected.historical_family] ?? selected.historical_family}
+        <div><h2 id="independent-detail-title">{POLLUTANTS[pollutant]} · {horizon} saat</h2>
+          <p>Seçilen model: {MODELS[selected.selected_family]} · {WINDOWS[selected.selected_window]} · M1
+            {" "} <span className="sep">/</span> Referans: {MODELS[selected.historical_family] ?? selected.historical_family}
             {selected.historical_window ? ` · ${WINDOWS[selected.historical_window]}` : " · önceden tanımlı yöntem"}</p></div>
       </div>
       <div className="independent-detail-grid">
-        <div><span className="independent-detail-label">Kilitli model MAE</span><strong>{decimal(selected.selected_mae, 3)} µg/m³</strong></div>
-        <div><span className="independent-detail-label">Tarihsel referans MAE</span><strong>{decimal(selected.historical_reference_mae, 3)} µg/m³</strong></div>
-        <div><span className="independent-detail-label">ΔMAE · model − referans</span>
+        <div><span className="independent-detail-label">Seçilen modelin MAE’si</span><strong>{decimal(selected.selected_mae, 3)} µg/m³</strong></div>
+        <div><span className="independent-detail-label">Referansın MAE’si</span><strong>{decimal(selected.historical_reference_mae, 3)} µg/m³</strong></div>
+        <div><span className="independent-detail-label">MAE farkı · model − referans</span>
           <strong data-effect={selected.test_delta_mae < 0 ? "gain" : selected.test_delta_mae > 0 ? "loss" : "neutral"}>
             {signed(selected.test_delta_mae)} µg/m³
-            <small>{signed(100 * selected.test_delta_mae / selected.historical_reference_mae, 2)}% · tarihsel MAE’ye göre</small>
+            <small>{signed(100 * selected.test_delta_mae / selected.historical_reference_mae, 2)}% · referans MAE’sine göre</small>
           </strong>
         </div>
-        <div><span className="independent-detail-label">Ortak değerlendirme</span><strong>{count(selected.n)} saat</strong></div>
+        <div><span className="independent-detail-label">Karşılaştırılan saatler</span><strong>{count(selected.n)} saat</strong></div>
       </div>
       {selected && !detailMetrics.pending && metricSampleMismatch &&
-        <p className="inline-error" role="alert">MAE, RMSE veya ortak maske arşiv kayıtları arasında eşleşmedi; teknik ayrıntı gizlendi.</p>}
+        <p className="inline-error" role="alert">Bu seçim için aynı saatlerde karşılaştırılabilir ölçütler bulunamadı.</p>}
       {detailMetrics.error && <ErrorMessage error={detailMetrics.error} retry={detailMetrics.retry} />}
-      {!detailMetrics.error && (detailMetrics.pending ? <Loading>Yıllık ve RMSE sonuçları yükleniyor</Loading> :
+      {!detailMetrics.error && (detailMetrics.pending ? <Loading>Yıllık sonuçlar yükleniyor</Loading> :
         !metricSampleMismatch && detailMetrics.data && <>
           <div className="comparison-table-wrap">
             <table className="comparison-table independent-annual-table">
-              <caption>Yıllık performans · UTC başlangıç yılı · MAE ve RMSE µg/m³</caption>
-              <thead><tr><th>Yıl</th><th>Kilitli MAE / RMSE</th><th>Tarihsel MAE / RMSE</th><th>Ortak n</th></tr></thead>
+              <caption>Yıllık performans · Tahmin başlangıcına göre (UTC) · MAE ve RMSE µg/m³</caption>
+              <thead><tr><th>Yıl</th><th>Modelin MAE / RMSE’si</th><th>Referansın MAE / RMSE’si</th><th>Ortak n</th></tr></thead>
               <tbody>{["2023", "2024", "2025"].map((year) => {
                 const candidate = findMetric(detailMetrics.data?.[2], year);
                 const historic = findMetric(detailMetrics.data?.[3], year);
@@ -226,8 +221,7 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
           </div>
           <details className="metric-details independent-statistics">
             <summary>Güven aralıkları, Holm testi ve örneklem ayrıntıları</summary>
-            <p>İki kol aynı origin–hedef eşleşmelerinde karşılaştırılır. ΔMAE = kilitli model − tarihsel referans;
-              negatif değer gözlenen hata azalmasıdır. Tekil %95 güven aralıkları ve Holm düzeltilmiş p değerleri
+            <p>Model ve referans aynı başlangıç ve hedef saatlerinde karşılaştırılır. ΔMAE, seçilen modelin MAE’sinden referansın MAE’si çıkarılarak bulunur. Negatif değer gözlenen hata azalmasıdır. Tekil %95 güven aralıkları ve Holm düzeltilmiş p değerleri
               ayrı raporlanır. 24 saat birincil, 168 saatlik blok duyarlılık analizidir.</p>
             <p>{trials.some((test) => test.reject_holm) ? "En az bir Holm ailesinde aday lehine destek var."
               : "Bu senaryoda aday lehine Holm desteği yok."}</p>
@@ -252,18 +246,18 @@ export function IndependentTest({ presentation = false }: { presentation?: boole
           </details>
           <details className="metric-details independent-technical">
             <summary>Teknik ölçütler ve kaynak kayıtları</summary>
-            <p>Kilitli model RMSE: {selectedPooled ? decimal(selectedPooled.rmse, 3) : "—"} µg/m³ ·
-              tarihsel referans RMSE: {historicPooled ? decimal(historicPooled.rmse, 3) : "—"} µg/m³ ·
+            <p>Seçilen modelin RMSE’si {selectedPooled ? decimal(selectedPooled.rmse, 3) : "—"} µg/m³ ·
+              referansın RMSE’si {historicPooled ? decimal(historicPooled.rmse, 3) : "—"} µg/m³ ·
               ortak maske: {selectedPooled?.mask_id === historicPooled?.mask_id ? "eşleşti" : "eşleşme yok"}.</p>
             <SourceList sources={sources} />
           </details>
         </>)}
       <div className="independent-reading-note" role="note">
-        <strong>{identical ? "İki kayıt aynı MAE verdi." : chosenCandidateHasLowest
-          ? "Kilitli model bu iki karşılaştırma rolünde daha düşük MAE verdi."
-          : "Tarihsel referans bu iki karşılaştırma rolünde daha düşük MAE verdi."}</strong>
-        <span>{trials.some((test) => test.reject_holm) ? " En az bir istatistiksel test hata azalmasını destekledi."
-          : " İstatistiksel testler aday lehine hata azalmasını desteklemedi."}</span>
+        <strong>{identical ? "Model ve referans aynı MAE’yi verdi." : chosenCandidateHasLowest
+          ? "Seçilen modelin MAE’si daha düşük."
+          : "Referansın MAE’si daha düşük."}</strong>
+        <span>{trials.some((test) => test.reject_holm) ? " Seçilen modelde hata azalması en az bir istatistiksel testte desteklendi."
+          : " Testler seçilen modelde hata azalmasını desteklemedi."}</span>
       </div>
     </section>}
   </div>;
